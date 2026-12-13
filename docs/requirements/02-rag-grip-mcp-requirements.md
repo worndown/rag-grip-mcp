@@ -2,19 +2,18 @@
 
 | Field | Value |
 | --- | --- |
-| Document status | Draft — restructured; not baselined |
+| Document status | Draft — for owner review |
 | Owner | Product owner |
 | Target release | v1: Windows, single user |
-| Last updated | 2026-12-12 |
-| Baseline | Not established |
-| Protocol | [Requirements and delivery protocol](README.md) |
+| Last updated | 2026-12-13 |
+| Protocol | [Requirements and planning conventions](README.md) |
 | Product parent | [Product requirements](01-product-requirements.md) |
 
 ## Purpose and responsibility
 
-RagGripMcp is the executable host. It exposes RagGrip retrieval through MCP and hosts the configuration HTTP/REST API and browser application. It owns startup, transport/authentication configuration, persisted settings, and process lifecycle.
+RagGripMcp is the executable host on each file-owning machine. It exposes RagGrip retrieval through MCP and hosts the configuration HTTP/REST API and browser application. It owns startup, transport/authentication configuration, persisted settings including the RagEmbed endpoint, and process lifecycle. Each installation maintains its own local index and can run without a GPU.
 
-Retrieval algorithms belong to RagGrip. Persistence/compatibility belongs to RagDal; discovery/ingestion to RagQueue; extraction, OCR, Florence descriptions, chunking, and citations to RagData. The host invokes these capabilities rather than duplicating them.
+Retrieval algorithms and RagEmbed calls belong to RagGrip. Persistence/compatibility belongs to RagDal; local discovery/ingestion to RagQueue. RagEmbed processes submitted file data using RagData for extraction, OCR, Florence descriptions, chunking, and source locations, and owns model execution. RagGripMcp receives and stores processing results through its backend libraries rather than loading inference models or duplicating file processing.
 
 ## Scope
 
@@ -23,7 +22,7 @@ Retrieval algorithms belong to RagGrip. Persistence/compatibility belongs to Rag
 - Foreground and native Windows service execution.
 - Strongly typed config.json persistence and detected external edits.
 - Configuration API/UI, HTTP endpoint settings, and operational visibility.
-- Local model catalog/acquisition/cache controls, token chunk settings, and managed database-location transitions.
+- A configurable local or remote RagEmbed endpoint, returned model information/readiness, token chunk settings, and managed local database-location transitions.
 - Hosting within the shipped .NET/native runtime distribution defined by PRD-020.
 - MCP HTTP/stdio hosting and the text-query retrieval contract.
 - Loopback defaults, optional local API keys, and required remote API keys.
@@ -31,7 +30,7 @@ Retrieval algorithms belong to RagGrip. Persistence/compatibility belongs to Rag
 ### Out of scope
 
 - Linux/macOS service integration in v1.
-- Remote model APIs, server-generated answers, or multi-user accounts.
+- Direct local/cloud model integrations, model selection/download/cache management, server-generated answers, or multi-user accounts; provider/model configuration belongs to RagEmbed's JSON file.
 - Direct multimodal photo embeddings in v1.
 - Detailed extraction/retrieval/storage algorithms and benchmark thresholds; these are owned by the relevant requirements, with product-level evaluation in PRD-017.
 
@@ -39,10 +38,10 @@ Retrieval algorithms belong to RagGrip. Persistence/compatibility belongs to Rag
 
 1. Start with persisted/default configuration and any documented command-line overrides.
 2. Open /config, authenticate if configured, and read editable/effective settings.
-3. Edit and save or cancel; inspect validation/application status.
-4. Observe model acquisition, scanning/indexing, and any reindex/migration operation.
+3. Configure local directories and the RagEmbed endpoint; edit and save or cancel and inspect validation/application status.
+4. Observe RagEmbed/model readiness, scanning/indexing, and any reindex/migration operation. File data is processed by RagEmbed and results are stored locally.
 5. Connect an MCP client and submit a text query with optional limit/filters.
-6. Receive ranked source chunks/citations or an explicit error.
+6. RagGrip obtains a query embedding from RagEmbed, searches the local index, and requests candidate reranking from RagEmbed; receive ranked source chunks/citations or an explicit error.
 7. Stop/restart the process and recover interrupted work under the owning component's policy.
 
 These flows summarize requirements rather than defining additional obligations.
@@ -56,7 +55,7 @@ These flows summarize requirements rather than defining additional obligations.
 
 **Kind:** Constraint  
 **Release:** v1  
-**Decision:** Carried forward  
+**Decision:** Draft  
 **Parents:** [PRD-011](01-product-requirements.md#prd-011), [PRD-014](01-product-requirements.md#prd-014), [PRD-015](01-product-requirements.md#prd-015)
 
 RagGripMcp must host RagGrip through dependency injection using Microsoft.Extensions.* and ModelContextProtocol libraries, while delegating retrieval and ingestion behavior to the owning backend components.
@@ -64,7 +63,7 @@ RagGripMcp must host RagGrip through dependency injection using Microsoft.Extens
 **Acceptance criteria**
 
 - **MCP-001-AC01:** The executable resolves the core service through dependency injection and exposes it through ModelContextProtocol.
-- **MCP-001-AC02:** The server project does not duplicate the parsing, vector persistence, or ingestion implementations owned by the backend libraries.
+- **MCP-001-AC02:** The server project does not duplicate parsing/chunking/model execution owned by RagEmbed/RagData or vector persistence/ingestion owned by the local backend libraries.
 
 <a id="mcp-002"></a>
 #### MCP-002 — Run and manage the Windows service
@@ -91,7 +90,7 @@ The executable must support unelevated foreground execution and self-install/sel
 
 **Kind:** Functional  
 **Release:** v1  
-**Decision:** Carried forward  
+**Decision:** Draft  
 **Parents:** [PRD-010](01-product-requirements.md#prd-010), [PRD-012](01-product-requirements.md#prd-012)
 
 The server must represent configuration as a strongly typed runtime model and persist it as config.json in a documented writable application-data location for the execution identity.
@@ -109,7 +108,7 @@ The server must represent configuration as a strongly typed runtime model and pe
 
 **Kind:** Functional  
 **Release:** v1  
-**Decision:** Carried forward  
+**Decision:** Draft  
 **Parents:** [PRD-012](01-product-requirements.md#prd-012)
 
 A clean first launch must create valid default configuration and make the configuration application usable before any directories are indexed.
@@ -117,17 +116,17 @@ A clean first launch must create valid default configuration and make the config
 **Acceptance criteria**
 
 - **MCP-004-AC01:** Starting without config.json initializes valid defaults and opens the locally bound configuration endpoint.
-- **MCP-004-AC02:** The UI can configure directories and models while the index is empty or models are not yet ready.
+- **MCP-004-AC02:** The UI can configure directories and the RagEmbed endpoint while the index is empty or RagEmbed/models are not yet ready.
 - **MCP-004-AC03:** Startup does not assume a pre-existing index or administrator-writable data directory.
 
-**Dependencies / open decisions:** Default ports, transport, scan cadence, models, and automatic/explicit download policy are pending in MCP-Q002.
+**Dependencies / open decisions:** Default ports, transport, scan cadence, and the initial RagEmbed endpoint/unconfigured state are pending in MCP-Q002. Model defaults/download policy belong to RagEmbed.
 
 <a id="mcp-005"></a>
 #### MCP-005 — Detect external configuration edits
 
 **Kind:** Functional  
 **Release:** v1  
-**Decision:** Carried forward  
+**Decision:** Draft  
 **Parents:** [PRD-012](01-product-requirements.md#prd-012)
 
 The server must monitor config.json and process detected external changes through the configuration validation/application path.
@@ -190,7 +189,7 @@ The server must report whether a configuration change has applied, is pending, f
 
 - **MCP-008-AC01:** A save does not claim an unapplied setting is already effective.
 - **MCP-008-AC02:** Settings with disruptive effects identify the action and expose progress/completion/failure.
-- **MCP-008-AC03:** The per-setting effect table defines transport/port/authentication, monitoring, model, chunking, and storage-location changes.
+- **MCP-008-AC03:** The per-setting effect table defines transport/port/authentication, monitoring, RagEmbed endpoint, remotely reported embedding-model/dimension changes, chunking, and storage-location changes.
 
 **Dependencies / open decisions:** The effect table, user initiation/confirmation, and rollback/availability behavior are pending in MCP-Q004/MCP-Q006.
 
@@ -201,7 +200,7 @@ The server must report whether a configuration change has applied, is pending, f
 
 **Kind:** Functional  
 **Release:** v1  
-**Decision:** Carried forward  
+**Decision:** Draft  
 **Parents:** [PRD-012](01-product-requirements.md#prd-012)
 
 The /config application must provide a left navigation panel and a right settings view, with application logo/name/version at the top and Save/Cancel controls at the bottom of the navigation panel.
@@ -235,7 +234,7 @@ The application must keep unsaved edits distinct from saved settings, save throu
 
 **Kind:** Functional  
 **Release:** v1  
-**Decision:** Carried forward  
+**Decision:** Draft  
 **Parents:** [PRD-002](01-product-requirements.md#prd-002), [PRD-011](01-product-requirements.md#prd-011), [PRD-012](01-product-requirements.md#prd-012), [PRD-018](01-product-requirements.md#prd-018)
 
 The General section must expose configuration-HTTP binding/port/API-key settings and the selected MCP transport, with MCP-HTTP binding/port/API-key settings available when HTTP is selected.
@@ -253,7 +252,7 @@ The General section must expose configuration-HTTP binding/port/API-key settings
 
 **Kind:** Functional  
 **Release:** v1  
-**Decision:** Carried forward  
+**Decision:** Draft  
 **Parents:** [PRD-012](01-product-requirements.md#prd-012), [PRD-013](01-product-requirements.md#prd-013)
 
 The Monitoring section must let the user add and remove monitored local directories and persist the resulting list.
@@ -271,7 +270,7 @@ The Monitoring section must let the user add and remove monitored local director
 
 **Kind:** Functional  
 **Release:** v1  
-**Decision:** Carried forward  
+**Decision:** Draft  
 **Parents:** [PRD-012](01-product-requirements.md#prd-012), [PRD-013](01-product-requirements.md#prd-013)
 
 The Monitoring section must expose the agreed file-change detection settings and scan/rescan interval.
@@ -289,7 +288,7 @@ The Monitoring section must expose the agreed file-change detection settings and
 
 **Kind:** Functional  
 **Release:** v1  
-**Decision:** Carried forward  
+**Decision:** Draft  
 **Parents:** [PRD-012](01-product-requirements.md#prd-012), [PRD-013](01-product-requirements.md#prd-013)
 
 The configuration application must expose and persist the enabled supported file types used by monitored-directory processing.
@@ -301,43 +300,44 @@ The configuration application must expose and persist the enabled supported file
 
 **Dependencies / open decisions:** Exact format lists belong to DATA. Behavior for already-indexed content when a type is disabled is pending in MCP-Q005.
 
-### Models, chunking, and storage
+### RagEmbed connection, chunking, and storage
 
-<a id="mcp-014"></a>
-#### MCP-014 — Select supported local models
-
-**Kind:** Functional  
-**Release:** v1  
-**Decision:** Carried forward  
-**Parents:** [PRD-003](01-product-requirements.md#prd-003), [PRD-008](01-product-requirements.md#prd-008), [PRD-012](01-product-requirements.md#prd-012)
-
-The configuration application must offer a curated supported catalog of local embedding, reranking, and Florence photo-description models with source links and local readiness information.
-
-**Acceptance criteria**
-
-- **MCP-014-AC01:** Embedding/reranking choices identify the supported model and its Hugging Face source; the inference integration/model formats are documented.
-- **MCP-014-AC02:** The Florence choice identifies the supported variant and description configuration.
-- **MCP-014-AC03:** The selected model and its cached/ready/unavailable state are visible.
-
-**Dependencies / open decisions:** The original draft mentions LLama-based embedding/reranking models without selecting an inference backend or model format. Catalogs, budgets, acquisition policy, and Florence/OCR choices are pending in MCP-Q007/PRD-Q003.
-
-<a id="mcp-015"></a>
-#### MCP-015 — Download and cache models locally
+<a id="mcp-034"></a>
+#### MCP-034 — Configure and use the RagEmbed endpoint
 
 **Kind:** Functional  
 **Release:** v1  
-**Decision:** Carried forward  
-**Parents:** [PRD-003](01-product-requirements.md#prd-003), [PRD-012](01-product-requirements.md#prd-012)
+**Decision:** Agreed  
+**Parents:** [PRD-012](01-product-requirements.md#prd-012), [PRD-023](01-product-requirements.md#prd-023), [PRD-024](01-product-requirements.md#prd-024)
 
-The server must acquire selected uncached supported models and cache them locally for subsequent offline use.
+The configuration API/UI must expose and persist a RagEmbed base endpoint used for file processing/embedding, query embedding, reranking, and model-information calls through RagGrip.
 
 **Acceptance criteria**
 
-- **MCP-015-AC01:** Selecting/downloading an uncached model exposes acquisition status and eventually a usable local cache entry.
-- **MCP-015-AC02:** A cached model can be loaded and used without fetching it again or requiring network access.
-- **MCP-015-AC03:** A failed/interrupted acquisition is reported and is not marked ready as a partial model.
+- **MCP-034-AC01:** The user can save a loopback or remote RagEmbed HTTP/HTTPS base URL; it round-trips through config.json and remains visible after restart.
+- **MCP-034-AC02:** Indexing, query embedding, and reranking use the configured endpoint without loading inference models or requiring a GPU on the RagGripMcp machine.
+- **MCP-034-AC03:** The UI displays RagEmbed's active embedding model, number of dimensions, and dimension-reduction support as read-only service information, with an explicit unavailable state when it cannot be obtained.
+- **MCP-034-AC04:** The configuration UI remains usable when the endpoint is unconfigured/unreachable; invalid URL syntax produces actionable validation feedback.
 
-**Dependencies / open decisions:** Download initiation, cancellation/retry/integrity, cache path/size management, and proxy/authenticated-source support are pending in MCP-Q007.
+**Dependencies / open decisions:** The endpoint is the additional connection setting requested by the owner. Provider/model choices and their credentials remain in RagEmbed's JSON file. Endpoint defaults, remote authentication, discovery/refresh, and apply timing remain in MCP-Q002/MCP-Q007/EMB-Q005; this draft introduces no separate model-management UI.
+
+<a id="mcp-035"></a>
+#### MCP-035 — Preserve local state when RagEmbed is unavailable
+
+**Kind:** Operational  
+**Release:** v1  
+**Decision:** Proposed  
+**Parents:** [PRD-013](01-product-requirements.md#prd-013), [PRD-016](01-product-requirements.md#prd-016), [PRD-019](01-product-requirements.md#prd-019), [PRD-023](01-product-requirements.md#prd-023)
+
+RagGripMcp must surface RagEmbed failures without discarding committed local content or accepting incompatible processing results.
+
+**Acceptance criteria**
+
+- **MCP-035-AC01:** An unavailable RagEmbed endpoint leaves the configuration UI/local database available and reports affected ingestion as pending/failed with retained last-good content under PRD-013.
+- **MCP-035-AC02:** A search that cannot obtain a compatible query embedding or required reranking returns an explicit service-unavailable/processing error, rather than successful empty results; requests obey documented finite timeouts/cancellation behavior.
+- **MCP-035-AC03:** A response with an incompatible model/representation, wrong vector dimension, or invalid chunk/source mapping is not committed or searched as valid; recovery follows the owning GRIP/QUEUE/DAL policy.
+
+**Dependencies / open decisions:** Bounded retries, recovery after reconnection, concurrent responses/model changes, and optional reranking behavior require MCP-Q006/MCP-Q007 and EMB-Q004. The outage policy is a proposal for owner review.
 
 <a id="mcp-016"></a>
 #### MCP-016 — Expose advanced token-based chunk settings
@@ -347,22 +347,22 @@ The server must acquire selected uncached supported models and cache them locall
 **Decision:** Agreed  
 **Parents:** [PRD-012](01-product-requirements.md#prd-012), [PRD-019](01-product-requirements.md#prd-019)
 
-The application must expose advanced chunk-size and overlap settings measured in embedding-tokenizer tokens, with safe defaults and limits for the selected embedding model.
+The application must expose advanced chunk-size and overlap settings measured in the active RagEmbed embedding tokenizer's tokens, with safe defaults and limits validated against that model; RagEmbed performs the chunking.
 
 **Acceptance criteria**
 
-- **MCP-016-AC01:** The UI identifies the token unit and model-specific default; chunk size is positive and does not exceed the model's effective input budget.
+- **MCP-016-AC01:** The UI identifies the token unit and model-specific default; chunk size is positive and does not exceed the model's effective input budget. Saved per-collection settings accompany file-processing requests to RagEmbed.
 - **MCP-016-AC02:** Overlap is nonnegative and strictly smaller than chunk size; invalid combinations are rejected.
 - **MCP-016-AC03:** Changing chunking settings reports that the indexed collection requires reindexing under MCP-018.
 
-**Dependencies / open decisions:** Default size/overlap and exact context-budget rules require the model catalog and DATA specification. Embedding dimension is not a chunk-size limit.
+**Dependencies / open decisions:** Default size/overlap and exact context-budget rules require the RagEmbed/DATA contract; EMB-008 proposes the remote validation/metadata support. RagGripMcp does not need a local tokenizer. Embedding dimension is not a chunk-size limit.
 
 <a id="mcp-017"></a>
 #### MCP-017 — Configure the database directory
 
 **Kind:** Functional  
 **Release:** v1  
-**Decision:** Carried forward  
+**Decision:** Draft  
 **Parents:** [PRD-004](01-product-requirements.md#prd-004), [PRD-012](01-product-requirements.md#prd-012), [PRD-019](01-product-requirements.md#prd-019)
 
 The application must expose and persist the directory used for local vector database data.
@@ -379,18 +379,18 @@ The application must expose and persist the directory used for local vector data
 **Kind:** Operational  
 **Release:** v1  
 **Decision:** Agreed  
-**Parents:** [PRD-003](01-product-requirements.md#prd-003), [PRD-008](01-product-requirements.md#prd-008), [PRD-019](01-product-requirements.md#prd-019)
+**Parents:** [PRD-008](01-product-requirements.md#prd-008), [PRD-019](01-product-requirements.md#prd-019), [PRD-023](01-product-requirements.md#prd-023)
 
-Changing the embedding model or chunking settings must require reindexing, while changing only the reranker must not require re-embedding the indexed collection.
+Changing the RagEmbed embedding representation or per-collection chunking settings must require reindexing, while changing only the reranker must not require re-embedding the indexed collection.
 
 **Acceptance criteria**
 
-- **MCP-018-AC01:** An embedding-model change requires reindexing even when the old/new dimensions match.
+- **MCP-018-AC01:** An embedding-model or effective-dimension change requires reindexing even when old/new model dimensions match; changes reported by the existing RagEmbed endpoint and changes discovered after switching endpoints are both covered.
 - **MCP-018-AC02:** Chunk size/overlap changes require reindexing; a reranker-only change leaves the persisted embedding representation usable.
 - **MCP-018-AC03:** Queries do not combine the new query-embedding space with incompatible old document vectors.
 - **MCP-018-AC04:** From the start of full reindexing until the new index is ready, retrieval requests are rejected with an explicit reindexing status and do not return results from the previous index; successful completion restores retrieval.
 
-**Dependencies / open decisions:** Search rejection during full reindexing is agreed. Readiness/cutover correctness, cancellation/failure recovery, and Florence/OCR configuration invalidation remain in MCP-Q006. Reindexing does not mean unconditional deletion of the entire database.
+**Dependencies / open decisions:** Search rejection during full reindexing is agreed. EMB-008 proposes a representation identifier for remote compatibility checks. Readiness/cutover correctness, endpoint changes with an unchanged representation, cancellation/failure recovery, and Florence/OCR configuration invalidation remain in MCP-Q006/MCP-Q007. Reindexing does not mean unconditional deletion of the entire database.
 
 <a id="mcp-019"></a>
 #### MCP-019 — Migrate the database safely
@@ -418,7 +418,7 @@ A database-directory change must perform managed migration by validating the des
 
 **Kind:** Functional  
 **Release:** v1  
-**Decision:** Carried forward  
+**Decision:** Draft  
 **Parents:** [PRD-004](01-product-requirements.md#prd-004), [PRD-012](01-product-requirements.md#prd-012)
 
 The read-only Stats section must display database size, embedding count, vector-index size, and indexed-file counts by MIME type or extension.
@@ -439,7 +439,7 @@ The read-only Stats section must display database size, embedding count, vector-
 **Decision:** Proposed  
 **Parents:** [PRD-013](01-product-requirements.md#prd-013), [PRD-016](01-product-requirements.md#prd-016)
 
-The configuration application must expose model/index readiness, queued/processing/failed files, stale content, last successful scan, and reindex/migration progress.
+The configuration application must expose RagEmbed connectivity/model readiness, local index readiness, queued/processing/failed files, stale content, last successful scan, and reindex/migration progress.
 
 **Acceptance criteria**
 
@@ -456,7 +456,7 @@ The configuration application must expose model/index readiness, queued/processi
 
 **Kind:** Functional  
 **Release:** v1  
-**Decision:** Carried forward  
+**Decision:** Draft  
 **Parents:** [PRD-001](01-product-requirements.md#prd-001), [PRD-011](01-product-requirements.md#prd-011)
 
 The executable must expose the retrieval service over the selected MCP HTTP or stdio transport using the supported protocol/library combination.
@@ -538,7 +538,7 @@ The retrieval endpoint must distinguish valid searches with no matches from inva
 
 - **MCP-026-AC01:** A valid ready-index search with no matches returns a successful empty result.
 - **MCP-026-AC02:** An invalid query/filter/limit reports an actionable protocol-compatible error.
-- **MCP-026-AC03:** An unavailable model/index or failed operation is not presented as an authoritative zero-match search; a full reindex returns an explicit reindexing status until the new index is ready.
+- **MCP-026-AC03:** An unavailable RagEmbed service/model/index or failed operation is not presented as an authoritative zero-match search; a full reindex returns an explicit reindexing status until the new index is ready.
 
 **Dependencies / open decisions:** Error schema, timeouts, cancellation, and transition states are pending in MCP-Q006/MCP-Q009.
 
@@ -549,7 +549,7 @@ The retrieval endpoint must distinguish valid searches with no matches from inva
 
 **Kind:** Functional  
 **Release:** v1  
-**Decision:** Carried forward  
+**Decision:** Draft  
 **Parents:** [PRD-002](01-product-requirements.md#prd-002), [PRD-012](01-product-requirements.md#prd-012), [PRD-018](01-product-requirements.md#prd-018)
 
 The configuration HTTP endpoint and MCP HTTP endpoint must support configurable API-key authentication, optional for loopback access and required when remotely exposed.
@@ -610,7 +610,7 @@ In stdio mode, stdout must contain only MCP protocol traffic; diagnostics and we
 
 **Acceptance criteria**
 
-- **MCP-030-AC01:** Startup, model/download progress, and web-host logs do not corrupt the MCP stdout stream.
+- **MCP-030-AC01:** Startup, RagEmbed request/readiness diagnostics, and web-host logs do not corrupt the MCP stdout stream.
 - **MCP-030-AC02:** A stdio client can exchange protocol messages while background operations generate diagnostics.
 - **MCP-030-AC03:** Diagnostic output remains available without printing API keys.
 
@@ -628,7 +628,7 @@ Foreground cancellation and service stop must shut down hosted components so tha
 
 **Acceptance criteria**
 
-- **MCP-031-AC01:** A normal stop closes endpoints and releases the database/model resources owned by the process.
+- **MCP-031-AC01:** A normal stop closes local endpoints, releases local database/client resources, and cancels outstanding RagEmbed calls under the documented policy without stopping the shared RagEmbed process.
 - **MCP-031-AC02:** An interrupted file job or index/storage transition is not falsely recorded as complete.
 - **MCP-031-AC03:** Restart follows documented recovery rather than silently using an indeterminate index/location.
 
@@ -652,7 +652,7 @@ The configuration application must use React with TypeScript and ship as bundled
 - **MCP-032-AC02:** Using the installed application requires no Node.js development server or external CDN.
 - **MCP-032-AC03:** The UI communicates with the C# configuration API rather than the configuration file.
 
-**Dependencies / open decisions:** React was suggested in the initial draft; TypeScript and bundling are recommendations pending MCP-Q012.
+**Dependencies / open decisions:** The proposed React/TypeScript stack and bundling need review under MCP-Q012.
 
 ## Configuration application sections
 
@@ -662,55 +662,48 @@ This map summarizes the numbered requirements; it is not a second specification.
 | --- | --- | --- |
 | General | Configuration HTTP binding/port/key; MCP transport and HTTP binding/port/key | MCP-011, MCP-027, MCP-028 |
 | Monitoring | Monitored directories, enabled file types, change detection, and scan/rescan cadence | MCP-012, MCP-013, MCP-033 |
-| Models / Embeddings | Embedding/reranking/Florence catalog, acquisition/cache, advanced chunk size/overlap, database directory | MCP-014 through MCP-019 |
+| Models / Embeddings | RagEmbed endpoint; read-only active model/dimensions/dimension-reduction support; advanced per-collection chunk size/overlap; local database directory | MCP-034, MCP-016 through MCP-019 |
 | Stats | Database/index/file counts plus proposed operational progress/readiness | MCP-020, MCP-021 |
 
 ## Technical rationale and pending details
 
-- Chunk size is measured with the embedding model's tokenizer and constrained by input context, not embedding-vector dimension.
+- Chunk size is measured with the RagEmbed embedding model's tokenizer and constrained by input context, not embedding-vector dimension; RagEmbed performs chunking and validates the requested settings.
 - Different embedding models produce incompatible representations even when their dimensions match; changing the model requires reindexing.
 - Full reindexing rejects searches with an explicit reindexing status until the replacement index is ready.
 - Reranking operates on retrieved candidates; a reranker-only change does not require re-embedding.
 - Florence model/prompt changes can change photo descriptions. The DATA/GRIP specification still needs to define which derived photo content is regenerated.
 - Managed migration has validation, paused writes, safe movement, and recovery. Copy/move mechanics, durability, and cleanup belong in DAL requirements/plans.
 - Normal Windows execution is unelevated. Native service install/uninstall may be elevated, and its identity/data paths need an explicit policy.
-- Server-side inference stays local. Enabled remote MCP clients receive selected source excerpts/citations.
+- RagEmbed owns local/cloud provider selection, model files/cache, OCR, and Florence processing; RagGripMcp owns the local index and configures the service endpoint. Enabled remote MCP clients receive selected source excerpts/citations.
+- Indexing sends file data to RagEmbed; search sends query/candidate text. Hosted inference, when selected in RagEmbed, adds the explicit cloud-provider content boundary described by PRD-018.
 
 ## Open decisions
 
-The product owner owns the product/behavior decisions. Component requirements may resolve shared contracts; implementation plans may choose algorithms, route names, and libraries that preserve those contracts. In mixed question rows, only unresolved release behavior blocks baseline.
+The product owner owns the product/behavior decisions. Component requirements may resolve shared contracts; implementation plans may choose algorithms, route names, and libraries that preserve those contracts. In mixed question rows, only unresolved release behavior blocks finalization.
 
-| ID | Decision needed | Affected requirements | Blocks baseline? | Resolution |
+| ID | Decision needed | Affected requirements | Blocks finalization? | Resolution |
 | --- | --- | --- | --- | --- |
-| MCP-Q001 | Windows service identity/startup policy, writable paths, install/uninstall command behavior, and initial model setup | MCP-002, MCP-003 | Yes | Native service elevation exception agreed; remaining policy pending |
-| MCP-Q002 | Default ports/transport/scan cadence/model selections, config/data locations and path overrides, first-run download policy | MCP-003, MCP-004, MCP-011, MCP-023 | Yes | Loopback defaults agreed; concrete defaults pending |
+| MCP-Q001 | Windows service identity/startup policy, writable paths, and install/uninstall command behavior | MCP-002, MCP-003 | Yes | Native service elevation exception agreed; remaining policy pending; RagEmbed's own hosting policy belongs to EMB-Q001 |
+| MCP-Q002 | Default ports/transport/scan cadence/RagEmbed endpoint, config/data locations and path overrides, first-run unconfigured state | MCP-003, MCP-004, MCP-011, MCP-023, MCP-034 | Yes | Loopback inbound defaults agreed; concrete defaults pending; model selections/downloads move to RagEmbed |
 | MCP-Q003 | Configuration REST schema/routes, save atomicity/concurrency, invalid-file startup behavior, key fields, and unsaved-edit conflicts | MCP-005, MCP-006, MCP-007, MCP-010, MCP-029 | Yes | API-mediated saves and safe validation proposed |
-| MCP-Q004 | Per-setting hot-apply/restart/reindex/migration effects and how the user initiates disruptive actions | MCP-005, MCP-008, MCP-011 | Yes | Embedding/chunk reindex and managed migration agreed; remaining effect table pending |
+| MCP-Q004 | Per-setting hot-apply/restart/reindex/migration effects and how the user initiates disruptive actions | MCP-005, MCP-008, MCP-011, MCP-034 | Yes | Embedding/chunk reindex and managed migration agreed; RagEmbed endpoint/remote configuration effects added to the pending table |
 | MCP-Q005 | Change detection, interval bounds, recursion/exclusions/link handling, retries, server-data/cache exclusions, directory semantics, and disabled-type cleanup | MCP-012, MCP-013, MCP-033 | Yes | Changed/deleted/unmonitored/stale lifecycle agreed; remaining discovery/lifecycle details belong to QUEUE |
-| MCP-Q006 | Migration query availability, reindex readiness/cancellation/recovery, and Florence/OCR invalidation | MCP-008, MCP-018, MCP-019, MCP-026, MCP-031 | Yes | Full-reindex searches rejected with explicit status until new index ready; reranker-only changes avoid re-embedding; remaining transition behavior pending |
-| MCP-Q007 | Model catalogs/native backends and NVIDIA GPU/driver compatibility, total memory budget, acquisition/cache policy | MCP-014, MCP-015, MCP-016 | Yes | Ship .NET/native runtimes; a compatible NVIDIA GPU may be required; 6–7 GB embedding/reranker estimate is not a total budget; exact models/budgets/policy pending |
+| MCP-Q006 | Migration query availability, reindex readiness/cancellation/recovery, remote representation changes, and Florence/OCR invalidation | MCP-008, MCP-018, MCP-019, MCP-026, MCP-031, MCP-035 | Yes | Full-reindex searches rejected with explicit status until new index ready; reranker-only changes avoid re-embedding; compatible-endpoint changes and outage recovery still pending |
+| MCP-Q007 | RagEmbed connection/metadata refresh, remote chunk validation, representation compatibility, and request/retry limits | MCP-016, MCP-018, MCP-034, MCP-035 | Yes | Model catalogs/backends/GPU/budgets/acquisition belong to RagEmbed; endpoint and basic metadata agreed; detailed client contract pending |
 | MCP-Q008 | MCP version/HTTP mode, CLI precedence, separate/shared HTTP listeners, stdio lifetime, and service transport restrictions | MCP-002, MCP-011, MCP-022, MCP-023, MCP-030 | Yes | HTTP/stdio startup selection agreed; detailed compatibility/lifetime pending |
 | MCP-Q009 | Tool name/schema, query/limit/filter validation, citation/score/stale fields, errors/timeouts/cancellation | MCP-024, MCP-025, MCP-026 | Yes | Text query + optional limit/path/type filters; ranked chunks/citations/scores agreed |
-| MCP-Q010 | Statistic definitions/refresh, operational counters, failure retention/retry actions, and optional charts | MCP-020, MCP-021 | Yes | Original DB stats retained; additional operational stats proposed |
+| MCP-Q010 | Statistic definitions/refresh, operational counters, failure retention/retry actions, and optional charts | MCP-020, MCP-021 | Yes | Database statistics defined in MCP-020; operational statistics proposed in MCP-021 |
 | MCP-Q011 | API-key transport/rotation/UI flow, browser protections, TLS/reverse-proxy/trusted-network scope, and remote config opt-in | MCP-027, MCP-028, MCP-029 | Yes | Loopback default and required remote keys agreed; remaining access policy pending |
 | MCP-Q012 | Frontend stack and production asset packaging | MCP-032 | Yes | React/TypeScript bundled assets proposed |
 
 ## Dependencies and ownership
 
-- [Product requirements](01-product-requirements.md) define scope, Windows/GPU support, bundled runtimes, local inference, file capabilities, the million-file capacity target, and product evaluation.
-- [Core-service requirements](03-rag-grip-requirements.md) are still a placeholder; they will define orchestration, search/reranking, and service readiness.
-- Planned DAL/QUEUE/DATA documents must cover persistence/recovery, monitored-file lifecycle, and extraction/model-processing/citation contracts.
+- [Product requirements](01-product-requirements.md) define scope, per-component Windows/GPU support, bundled runtimes, shared inference/local-cloud providers, file capabilities, the million-file capacity target, and product evaluation.
+- [Core-service requirements](03-rag-grip-requirements.md) record the revised boundary; detailed orchestration, RagEmbed calls, search/reranking, and readiness requirements remain to be written.
+- [RagEmbed requirements](07-rag-embed-requirements.md) define the separately deployed GPU-host REST service, JSON configuration, provider abstraction, and file/query/reranking/model-information contracts.
+- Planned DAL/QUEUE/DATA documents must cover machine-local persistence/recovery and monitored-file lifecycle, plus RagData extraction/chunking/citation contracts used by RagEmbed.
 - The configuration schema/effect table must reflect these owning contracts. Do not finalize host behavior independently of them.
 
 ## Document readiness
 
-This draft distinguishes Carried forward, Agreed, and Proposed requirements. Resolve blocking questions and review proposals before baseline. The full release requirement set is needed for G-REQ; coding does not start from this draft alone.
-
-[Requirement coverage](../tracking/requirement-coverage.md) records implementation and criterion coverage. No server requirement is implemented or verified.
-
-## Baseline and change record
-
-| Revision | Date | State / approver | Reason / affected IDs |
-| --- | --- | --- | --- |
-| Working draft | 2026-12-12 | Draft / not approved | Established MCP IDs/criteria and product links; separated UI/API, configuration effects, retrieval contract, authenticated remote access, and transition behavior |
-| Working draft update | 2026-12-12 | Draft / not approved | Refined MCP-018/MCP-026 with search rejection during full reindexing; linked bundled runtimes and recorded model-memory context |
+Resolve blocking questions and review draft/proposed requirements before finalizing the full release requirement set under G-REQ.

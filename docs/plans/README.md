@@ -2,7 +2,7 @@
 
 ## Current state
 
-No implementation plan is baselined. The project is still defining requirements. Detailed planning begins after the complete release requirement set passes [G-REQ](../requirements/README.md#g-req--requirements-ready).
+The project is still defining requirements. Detailed planning and delivery tracking begin after the owner finalizes the complete release requirement set under [G-REQ](../requirements/README.md#g-req--requirements-ready).
 
 This file supplies conventions and a task pattern; it is not an implementation plan.
 
@@ -45,15 +45,15 @@ Plans refine requirements; they do not silently change scope or acceptance crite
 - The specified deliverable exists at the reviewed revision.
 - Every mapped check has the expected result.
 - Any recovery/error-path work assigned to this task is verified.
-- Evidence and remaining issues are recorded in the coverage table and journal.
+- Evidence and remaining issues are recorded in the delivery tracking established after requirements are finalized.
 
 Support tasks may reference relevant constraints/gates rather than falsely claiming functional acceptance coverage.
 
 ## Traceability and execution
 
-Map every in-scope acceptance criterion to one or more tasks/checks. Update [requirement coverage](../tracking/requirement-coverage.md) when a plan is baselined and when verification changes. The coverage table remains authoritative for current requirement state.
+After requirements are finalized, map every in-scope acceptance criterion to one or more tasks/checks in the delivery coverage register. Update that register when plans are finalized and verification changes.
 
-Record completed task work and results in the [completion journal](../tracking/completion-journal.md). Evidence identifies the tested commit/build or local snapshot, environment, exact check, and result. A task completion record is not a substitute for passing acceptance criteria.
+During delivery, record completed task work and results in the completion journal. Evidence identifies the tested commit/build or local snapshot, environment, exact check, and result. A task completion record is not a substitute for passing acceptance criteria.
 
 Use meaningful checks appropriate to the change. A test that merely mirrors implementation does not establish the intended behavior.
 

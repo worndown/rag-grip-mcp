@@ -6,8 +6,7 @@
 | Owner | Product owner |
 | Target release | <release/platform> |
 | Last updated | <project-local date> |
-| Baseline | Not established |
-| Protocol | [Requirements and delivery protocol](README.md) |
+| Protocol | [Requirements and planning conventions](README.md) |
 
 ## Purpose and responsibility
 
@@ -50,7 +49,7 @@ The <actor/component> must <observable obligation>.
 
 ## Open decisions
 
-| ID | Decision needed | Affected requirements | Owner | Blocks baseline? | Resolution |
+| ID | Decision needed | Affected requirements | Owner | Blocks finalization? | Resolution |
 | --- | --- | --- | --- | --- | --- |
 | AREA-Q001 | <Specific choice> | AREA-001 | Product owner | Yes / No | Pending |
 
@@ -60,13 +59,5 @@ Link related documents and assign shared outcomes without duplicating requiremen
 
 ## Document readiness
 
-Record review state and blockers against G-REQ. Implementation state/evidence live in [requirement coverage](../tracking/requirement-coverage.md).
-
-## Baseline and change record
-
-| Revision | Date | State / approver | Reason / affected IDs |
-| --- | --- | --- | --- |
-| Working draft | <date> | Draft / not approved | Initial draft |
-
-Keep permanent IDs and historical baseline references when revising.
+Record remaining review work and blockers against G-REQ. Keep this draft focused on current requirements and unresolved decisions; delivery tracking begins after requirements are finalized.
 

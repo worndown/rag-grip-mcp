@@ -1,10 +1,20 @@
-# Requirements and delivery protocol
+# Requirements and planning conventions
 
 ## Purpose and current state
 
 Requirements define what RAG Grip MCP must do. Implementation plans will define how to build it; verification evidence will establish whether it was delivered.
 
-The product and server documents are working drafts. An agreed decision does not establish a document baseline. The core-service document is a placeholder, and the other component requirement documents have not been written. No implementation or verification is claimed.
+The product, server, and RagEmbed documents are working drafts for owner review. The core-service document records component boundaries but has no detailed requirements; DAL, QUEUE, and DATA requirement documents have not been written.
+
+The current architecture supports several RagGripMcp installations with independent machine-local indexes using one GPU-host RagEmbed executable for file processing, chunking, embeddings, and reranking. RagEmbed uses RagData and owns JSON-based local/cloud model configuration; RagGripMcp configures its endpoint. See PRD-023/PRD-024, MCP-034, and the EMB requirements.
+
+## Working on drafts
+
+Keep documents focused on current thinking. Edit requirements in place, remove discarded requirements and acceptance criteria, and remove resolved questions after incorporating their answers into the requirements. Update every affected reference in the same edit.
+
+Keep an existing ID when the same requirement is refined. New items receive unique IDs; gaps in numbering are acceptable. Every requirement, acceptance-criterion, parent, and question reference must resolve to a current definition. Remove references to deleted items or point them to the appropriate current requirement.
+
+Do not add retirement records, replacement histories, draft change logs, implementation-status registers, coverage rows, or completion-journal entries while requirements are being developed. Delivery tracking begins only after the owner finalizes the release requirements.
 
 ## Document map
 
@@ -12,20 +22,19 @@ The product and server documents are working drafts. An agreed decision does not
 | --- | --- | --- |
 | [Product](01-product-requirements.md) | PRD | User goals, release scope, capabilities, constraints, and success criteria |
 | [Server](02-rag-grip-mcp-requirements.md) | MCP | Executable, hosting, configuration API/UI, transports, and lifecycle |
-| [Core service](03-rag-grip-requirements.md) | GRIP | Retrieval orchestration; currently a placeholder |
+| [Core service](03-rag-grip-requirements.md) | GRIP | Per-machine retrieval/index orchestration and RagEmbed calls; boundary draft, detailed requirements pending |
 | `04-rag-dal-requirements.md` (planned) | DAL | Persistence, queries, compatibility, and database recovery |
 | `05-rag-queue-requirements.md` (planned) | QUEUE | Discovery, scheduling, changes, and ingestion |
-| `06-rag-data-requirements.md` (planned) | DATA | Extraction, OCR, photo descriptions, chunking, and source locations |
+| `06-rag-data-requirements.md` (planned) | DATA | Extraction, OCR, photo descriptions, chunking, and source locations used by RagEmbed |
+| [Embedding service](07-rag-embed-requirements.md) | EMB | GPU-host executable, RagData processing, REST embeddings/reranking/model information, JSON configuration, and local/cloud clients |
 | [Requirement template](_template.md) | — | Pattern for future documents |
 | [Plan conventions](../plans/README.md) | PLAN | Planning and task exit criteria |
-| [Requirement coverage](../tracking/requirement-coverage.md) | — | Current plan, verification, evidence, and implementation state |
-| [Completion journal](../tracking/completion-journal.md) | JOURNAL | Append-only work and verification history |
 
 Product requirements define outcomes and deliberate architecture constraints. Component requirements refine them through parent links. Do not duplicate normative statements across documents.
 
 ## Requirement format
 
-Every application obligation, including operational behavior and technology constraints, receives a permanent ID such as `MCP-014`. IDs are independent of ordering, headings, and release.
+Every application obligation, including operational behavior and technology constraints, receives an ID such as `MCP-034`. IDs are independent of ordering and headings.
 
 Each requirement includes:
 
@@ -33,10 +42,10 @@ Each requirement includes:
 - Kind: functional, operational, quality, or constraint.
 - Target release and decision state.
 - Parent requirement IDs when applicable.
-- Observable acceptance criteria with permanent IDs such as `MCP-014-AC01`.
+- Observable acceptance criteria with IDs such as `MCP-034-AC01`.
 - Dependencies, open-question references, and rationale when useful.
 
-Use explicit lowercase ID anchors. Preserve requirement and acceptance IDs when changing titles or order. Never reuse IDs. When splitting or superseding a requirement, assign new IDs and retain a retirement record with replacement links.
+Use explicit lowercase ID anchors and keep requirement/acceptance IDs consistent across titles, criteria, parent links, and other references.
 
 Narrative, diagrams, and questions do not introduce hidden obligations. Anything needed to determine completion belongs in a requirement, acceptance criterion, or named gate.
 
@@ -44,61 +53,48 @@ Narrative, diagrams, and questions do not introduce hidden obligations. Anything
 
 | State | Meaning |
 | --- | --- |
-| Carried forward | Preserved from the author's original draft; needs baseline review |
+| Draft | Current requirement awaiting owner review |
 | Agreed | Explicitly agreed in the requirements discussion |
 | Proposed | Recommended behavior awaiting agreement |
 | Deferred | Explicitly outside the current release |
-| Retired | Inactive; ID and replacement history remain |
 
-Decision state is authoritative in the requirement document. Implementation state is authoritative only in the coverage table.
+Decision state records the current level of agreement in the requirement document.
 
 ### Document states
 
 - **Draft:** being written or discussed.
 - **In review:** a complete candidate is being reviewed by the owner.
-- **Baselined:** the owner has agreed the document, blocking questions are resolved, and the baseline revision is recorded.
+- **Finalized:** the owner has agreed the document and blocking questions are resolved.
 
-A baseline records the reviewed Git commit/tag, date, and approver. Never invent approval or a revision. A document may be baselined individually; the project requirements gate requires the complete release set.
+A release baseline can be recorded when the requirements are finalized. The project requirements gate needs the complete release set; agreement on an individual requirement does not finalize the document.
 
 ## Open decisions
 
-Give questions permanent IDs such as `MCP-Q001`. Record the decision needed, affected requirements, owner, whether it blocks the baseline, and resolution. The product owner is the default decision owner.
+Give unresolved questions IDs such as `MCP-Q001`. Record the decision needed, affected requirements, owner, whether it blocks finalization, and the remaining uncertainty. The product owner is the default decision owner.
 
-Resolve every blocking product/behavior question or explicitly defer the affected capability before baseline. Implementation choices that preserve agreed behavior can be resolved in plans; do not make routine algorithm, route-name, or library choices require product approval. Broad question rows may contain both contract decisions and later technical details: only unresolved release behavior blocks baseline. A proposal in this repository is not automatically an agreed requirement.
+Resolve every blocking product/behavior question or explicitly defer the affected capability before finalization. Implementation choices that preserve agreed behavior can be resolved in plans; routine algorithm, route-name, or library choices do not require product approval. In mixed question rows, only unresolved release behavior blocks finalization. A proposal is not automatically an agreed requirement.
 
-## Traceability and completion
+## Delivery tracking after finalization
 
-Maintain this chain:
+Once the owner finalizes the release requirement set, establish this chain:
 
 `requirement → acceptance criterion → plan task → verification check → evidence`
 
-The coverage table has one row for every active requirement. Every acceptance criterion needs a mapped verification method and result. Tests, integration checks, manual scenarios, document inspection, and benchmarks are valid when they establish the actual outcome.
+A requirement-coverage register will map current requirements and acceptance criteria to plan tasks, verification checks, results, and evidence. A completion journal will record delivery work and remaining issues. Neither is maintained during drafting.
 
-One check can cover several criteria. Parent requirements may use child evidence only when their criteria are explicitly mapped to the relevant child criteria. Child success alone does not establish all parent outcomes.
+Tests, integration checks, manual scenarios, document inspection, and benchmarks are valid when they establish the actual outcome. One check can cover several criteria. Parent requirements may use child evidence only when their criteria are explicitly mapped to the relevant child criteria.
 
-| Implementation state | Meaning |
-| --- | --- |
-| Unplanned | No baselined task covers the requirement |
-| Planned | Baselined tasks/checks cover every acceptance criterion |
-| In progress | Implementation or verification has started |
-| Implemented | Relevant code/tasks exist; verification remains incomplete |
-| Verified | Every acceptance criterion has passing, reviewable evidence |
-| Blocked | A recorded issue prevents progress; retain the prior state in its note |
-| Deferred | An agreed scope decision excludes it from the release |
-
-A commit, completed task, or journal entry alone does not establish Verified.
-
-The journal records dates, affected IDs, tasks, changes, checks/results, evidence revisions/locations, and remaining work. Append corrections as new entries. Git retains document history; the journal explains the effect on delivery.
+Verification evidence identifies the delivered revision/environment, check, outcome, and supporting artifact. A commit or completed task alone does not establish that an acceptance criterion passed.
 
 ## Project gates
 
 ### G-REQ — Requirements ready
 
-- All release requirement documents exist and have agreed baselines.
+- All release requirement documents exist and are finalized by the owner.
 - Every in-scope obligation has an ID, release, and observable acceptance criteria.
 - Blocking questions are resolved; exclusions, dependencies, and component ownership are explicit.
 - The evaluation corpus/environment and measurable quality/performance/resource targets are agreed.
-- The coverage table accounts for every active requirement.
+- Every ID/link reference resolves to a current requirement, criterion, or unresolved question.
 
 ### G-PLAN — Implementation plans ready
 
@@ -119,17 +115,17 @@ The journal records dates, affected IDs, tasks, changes, checks/results, evidenc
 
 For each task, record its planned check results and evidence before closing it. Broaden testing only when a change, failure, or unresolved concern justifies it.
 
-## Baseline changes
+## Changes after finalization
 
-Record the reason and affected IDs. Update requirements, impacted plans, coverage, and journal together. Material scope/acceptance changes require the owner's agreement to a revised baseline.
+After requirements are finalized and delivery tracking has started, coordinate requirement changes with affected plans, verification mappings, and evidence. Material scope/acceptance changes need the owner's agreement to the updated release requirements.
 
-Keep historical evidence and identify evidence invalidated by the change. Return affected requirements to the appropriate incomplete state until new criteria are verified. Editorial changes that preserve meaning do not require unrelated reimplementation or retesting.
+Reverify changed acceptance criteria when needed. Editorial changes that preserve meaning do not require unrelated reimplementation or retesting.
 
 ## Next steps
 
-1. Resolve open product/server decisions and review carried-forward/proposed requirements.
-2. Write GRIP, DAL, QUEUE, and DATA requirements using the template.
-3. Baseline the release requirement set and pass G-REQ.
+1. Review the shared-inference product/server/RagEmbed drafts and resolve open decisions, including proposed compatibility, outage, concurrency, and LAN policies.
+2. Write detailed GRIP, DAL, QUEUE, and DATA requirements using the template and the revised component boundaries.
+3. Finalize the release requirement set, pass G-REQ, and then establish delivery tracking.
 4. Write/baseline detailed plans and pass G-PLAN.
 5. Implement and verify against the plans and G-IMPL.
 
