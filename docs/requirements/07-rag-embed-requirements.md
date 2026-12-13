@@ -4,18 +4,18 @@
 | --- | --- |
 | Document status | Draft — for owner review |
 | Owner | Product owner |
-| Target release | v1: Windows, single user, shared GPU host |
+| Target release | v1: Windows, single user, shared inference service |
 | Last updated | 2026-12-13 |
 | Protocol | [Requirements and planning conventions](README.md) |
 | Product parent | [Product requirements](01-product-requirements.md) |
 
 ## Purpose and responsibility
 
-RagEmbed is a separately deployable executable on the user's GPU-equipped machine. It processes file data submitted by RagGripMcp installations, uses RagData for extraction, image preparation, and text chunking, generates text/image/query embeddings, reranks supplied search candidates, and reports active embedding-model information through REST APIs. Embedding clients hide local or hosted-cloud model implementations behind the same service contract. Direct multimodal embedding is required; the exact model and compatible local runtime have not been selected.
+RagEmbed is a separately deployable executable. It processes file data submitted by RagGripMcp installations, uses RagData for extraction, image preparation, and text chunking, generates text/image/query embeddings, reranks supplied search candidates, and reports active embedding-model information through REST APIs. Embedding clients hide local or hosted-cloud model implementations behind the same service contract. Direct multimodal embedding is required; the exact model and compatible local runtime have not been selected.
 
-The home setup has one GPU machine running RagEmbed and several computers running RagGripMcp. Each RagGripMcp instance reads its own files and stores returned text chunks or image records and their embeddings in its own local database. RagEmbed receives file data rather than opening a path on the originating machine. RagData prepares photographs for direct image embedding and performs scanned-PDF OCR on this host, so the file-owning machines need no GPU for supported image/scanned-PDF workflows.
+Multiple RagGripMcp installations can share a RagEmbed endpoint. Each RagGripMcp instance reads its own files and stores returned text chunks or image records and their embeddings in its own local database. RagEmbed receives file data rather than opening a path on the originating machine. RagData prepares photographs for direct image embedding and performs scanned-PDF OCR within RagEmbed.
 
-All RagEmbed configuration resides in its own JSON file. RagGripMcp configures the RagEmbed endpoint and per-collection chunk settings; it does not configure the provider or load the models. A hosted-cloud embedding implementation changes where embedding inference executes, while RagEmbed still runs on the GPU host and performs the file-processing service role.
+All RagEmbed configuration resides in its own JSON file. RagGripMcp configures the RagEmbed endpoint and per-collection chunk settings; it does not configure the provider or load the models. A hosted-cloud embedding implementation changes where embedding inference executes, while RagEmbed continues to perform file processing. The [product hardware requirements](01-product-requirements.md#inference-hardware) specify the GPU requirement for local embedding inference and GPU-free operation with hosted inference.
 
 ## Scope
 
@@ -26,20 +26,20 @@ All RagEmbed configuration resides in its own JSON file. RagGripMcp configures t
 - REST text/file and direct image embeddings, compatible text-query embeddings, reranking, and model information.
 - Local and hosted-cloud embedding-client implementations with a shared multimodal contract; exact models and compatible runtimes remain open.
 - JSON-based listener, provider/model, local-cache, processing-default, and resource configuration.
-- Shared use by several independent RagGripMcp installations and co-location with RagGripMcp on the GPU host.
+- Shared use by several independent RagGripMcp installations and co-location with RagGripMcp on the same machine.
 
 ### Out of scope
 
 - Directory crawling, monitoring, client-local index persistence, and federated collection search; these remain with RagGripMcp/RagQueue/RagDal/RagGrip.
 - MCP hosting or final-answer generation.
 - A separate configuration UI or model-management API in this revision.
-- CPU-only RagEmbed deployment as a required v1 capability, including when a hosted provider is selected.
+- CPU-only local embedding inference as a required v1 capability.
 - Multi-user tenancy and per-user document permissions.
 - Generating photograph captions as an intermediate step for embedding or retrieval.
 
 ## Caller flows and API responsibilities
 
-1. Configure/start RagEmbed on the GPU machine and obtain its model information.
+1. Configure RagEmbed's JSON file, choose local or hosted inference, start RagEmbed, and obtain its model information.
 2. A RagGripMcp instance discovers a file, reads it locally, and sends its data, format/source metadata, and per-collection chunk settings to RagEmbed.
 3. RagEmbed uses RagData to extract/OCR and chunk document text or prepare photograph image inputs. It embeds text chunks or images directly and returns text where available, modality, source locations, and vectors for local persistence by the caller.
 4. For search, RagGrip obtains a compatible text-query embedding from RagEmbed and retrieves text/image candidates from that machine's local index. Text candidates can be submitted for reranking; image-only candidates follow the modality-aware ranking policy still to be defined in EMB-Q002/EMB-Q004.
@@ -60,20 +60,21 @@ This table summarizes numbered requirements. Route names, HTTP verbs, serializat
 ### Executable and configuration
 
 <a id="emb-001"></a>
-#### EMB-001 — Run a separate GPU-host executable using RagData
+#### EMB-001 — Run a separate executable using RagData
 
 **Kind:** Constraint  
 **Release:** v1  
 **Decision:** Agreed  
 **Parents:** [PRD-014](01-product-requirements.md#prd-014), [PRD-015](01-product-requirements.md#prd-015), [PRD-020](01-product-requirements.md#prd-020), [PRD-023](01-product-requirements.md#prd-023)
 
-RagEmbed must be a separate executable deployed on a GPU-equipped machine and use RagData for file processing and chunking.
+RagEmbed must be a separate executable and use RagData for file processing and chunking.
 
 **Acceptance criteria**
 
 - **EMB-001-AC01:** RagEmbed builds as its own C#/.NET 10 executable project with a corresponding RagEmbedTests project and starts independently of RagGripMcp.
 - **EMB-001-AC02:** Submitted supported files use RagData's extraction/OCR/image-preparation/text-chunking implementations; embedding-model execution belongs to RagEmbed's configured clients.
-- **EMB-001-AC03:** Local-provider and hosted-provider deployments are supported on the GPU host, and a GPU-free RagGripMcp caller needs no RagEmbed/model runtime installed locally.
+- **EMB-001-AC03:** Local-provider and hosted-provider deployments follow the PRD-009 compatibility matrix, and a RagGripMcp caller needs no RagEmbed/model runtime installed locally.
+- **EMB-001-AC04:** With hosted inference selected, RagEmbed processes the supported file corpus through RagData, generates file/query embeddings, and reranks candidates without requiring a GPU.
 
 **Dependencies / open decisions:** Windows compatibility/packaging follows PRD-009/PRD-020. Foreground/service hosting and paths remain in EMB-Q001; model/GPU compatibility remains in EMB-Q003 and PRD-Q004.
 
@@ -109,7 +110,7 @@ RagEmbed must expose a REST API that accepts file data, processes it through Rag
 
 **Acceptance criteria**
 
-- **EMB-003-AC01:** A file existing only on the caller's machine can be processed from its submitted data without a shared drive or RagEmbed access to the originating file system; a client path is source metadata, not a path to open on the GPU host.
+- **EMB-003-AC01:** A file existing only on the caller's machine can be processed from its submitted data without a shared drive or RagEmbed access to the originating file system; a client path is source metadata, not a path to open on the RagEmbed host.
 - **EMB-003-AC02:** The agreed text/source, PDF, Office, and photo corpus follows the product processing rules: scanned PDFs use OCR, and photographs are embedded directly from image inputs by the configured multimodal model, without generating intermediate captions.
 - **EMB-003-AC03:** Results correlate to the submitted source and contain record identity/order, modality, format-appropriate source locations, vectors, and the embedding model/effective dimensions used. Text records contain extracted chunk text; image records identify the original photograph and do not require generated text.
 - **EMB-003-AC04:** Text processing uses supplied valid per-collection token chunk size/overlap, with documented RagEmbed defaults when omitted. Image inputs use the selected model's documented preprocessing and limits independently of text chunk settings. Returned text/image vectors are suitable for compatible text-query embeddings.
@@ -213,7 +214,7 @@ RagEmbed must supply sufficient model/processing metadata and request validation
 ### Operations
 
 <a id="emb-009"></a>
-#### EMB-009 — Acquire and cache supported local models on the GPU host
+#### EMB-009 — Acquire and cache supported local models
 
 **Kind:** Functional  
 **Release:** v1  
@@ -243,7 +244,7 @@ RagEmbed must handle requests from multiple RagGripMcp instances within document
 **Acceptance criteria**
 
 - **EMB-010-AC01:** Overlapping requests from at least two callers correlate chunks/vectors/rerank results only to their originating request/candidate IDs, even when local source paths or IDs are identical across machines.
-- **EMB-010-AC02:** File transfer, temporary processing data, queued/running work, and model batches obey documented disk/RAM/VRAM/concurrency limits; overload returns an explicit busy/retryable outcome or follows a documented bounded queue.
+- **EMB-010-AC02:** File transfer, temporary processing data, queued/running work, and model batches obey documented disk/RAM/concurrency limits and applicable VRAM limits; overload returns an explicit busy/retryable outcome or follows a documented bounded queue.
 - **EMB-010-AC03:** One malformed or failed file request does not stop valid unrelated requests; stopping a RagGripMcp process does not terminate RagEmbed or other callers' work.
 
 **Dependencies / open decisions:** Scheduling, query-versus-ingestion priority, numeric limits, and shared-host evaluation remain in EMB-Q004 and PRD-Q006. Caller separation is request/result correlation within single-user scope, not a new tenancy model.
@@ -274,7 +275,7 @@ RagEmbed must report actionable request/model/provider failures and interrupted 
 **Decision:** Proposed  
 **Parents:** [PRD-018](01-product-requirements.md#prd-018), [PRD-023](01-product-requirements.md#prd-023), [PRD-024](01-product-requirements.md#prd-024)
 
-RagEmbed must support explicitly configured access from the user's other machines and describe the data sent to RagEmbed and to any selected hosted provider.
+RagEmbed must support explicitly configured access from RagGripMcp installations on other machines and describe the data sent to RagEmbed and to any selected hosted provider.
 
 **Acceptance criteria**
 
@@ -290,7 +291,7 @@ The product owner owns these decisions. Shared contracts are refined with GRIP/D
 
 | ID | Decision needed | Affected requirements | Owner | Blocks finalization? | Resolution |
 | --- | --- | --- | --- | --- | --- |
-| EMB-Q001 | Executable hosting/service policy, JSON location/schema/defaults, invalid-config behavior, first-run setup, and restart/reload semantics | EMB-001, EMB-002, EMB-011 | Product owner | Yes | Separate GPU-host executable and all-JSON configuration agreed; detailed lifecycle pending; RagGripMcp's service-install obligation does not automatically apply to RagEmbed |
+| EMB-Q001 | Executable hosting/service policy, JSON location/schema/defaults, invalid-config behavior, first-run setup, and restart/reload semantics | EMB-001, EMB-002, EMB-011 | Product owner | Yes | Separate executable and all-JSON configuration agreed; detailed lifecycle pending; RagGripMcp's service-install obligation does not automatically apply to RagEmbed |
 | EMB-Q002 | File transfer and text/image result contract, image-record granularity/source metadata, request/image size limits, sync/async completion, query/rerank inputs and limits, and model-information schema | EMB-003, EMB-004, EMB-005, EMB-007, EMB-011 | Product owner | Yes | REST file/query embedding, reranking, and model information agreed; image results need source references without generated text; exact payloads, image-candidate transfer if needed, and completion behavior pending |
 | EMB-Q003 | Exact direct multimodal embedding model, local/cloud clients and compatible native runtimes, text/image encoders and preprocessing, rerankers, tokenizer support, revisions/formats, dimensions/reduction, acquisition/cache policy, and GPU budgets | EMB-003, EMB-004, EMB-005, EMB-006, EMB-007, EMB-008, EMB-009 | Product owner | Yes | Direct image embeddings compatible with text queries and local/cloud abstraction agreed; exact model, providers, runtime, preprocessing, and reduction behavior remain undecided |
 | EMB-Q004 | Representation/processing change detection, concurrent scheduling/budgets, bounded retries/overload, cancellation/partial results, rerank optionality, image-only/mixed-candidate ranking and score merging, and caller recovery | EMB-005, EMB-008, EMB-010, EMB-011 | Product owner | Yes | Independent local indexes and no incompatible vector mixing agreed; image retrieval cannot depend on captions; detailed metadata, modality-aware ranking, and operational policies pending |
@@ -298,7 +299,7 @@ The product owner owns these decisions. Shared contracts are refined with GRIP/D
 
 ## Dependencies and ownership
 
-- [Product requirements](01-product-requirements.md) define the shared GPU topology, file capabilities, Windows/runtime constraints, independent local indexes, content boundaries, and evaluation targets.
+- [Product requirements](01-product-requirements.md) define shared inference, provider-dependent hardware requirements, file capabilities, Windows/runtime constraints, independent local indexes, content boundaries, and evaluation targets.
 - [RagGripMcp requirements](02-rag-grip-mcp-requirements.md) define the endpoint setting, read-only service metadata, local configuration/MCP hosting, and caller failure presentation.
 - [RagGrip boundary draft](03-rag-grip-requirements.md) assigns orchestration of file processing, query embedding, local candidate retrieval, reranking, and compatibility checks to the client side.
 - RagData owns extraction/OCR/image-preparation/text-chunking/source-location implementations; RagEmbed hosts those operations and direct multimodal model execution. Detailed DATA requirements remain unwritten.

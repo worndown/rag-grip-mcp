@@ -12,7 +12,7 @@
 
 RAG Grip MCP makes the user's local files searchable for an LLM client. Each RagGripMcp instance hosts configuration and MCP retrieval, monitors that machine's files, and maintains its own local index. RagEmbed is a separate executable that processes submitted file data through RagData and provides embeddings and reranking through REST APIs. The client uses returned source material to generate the final answer.
 
-The initial user has several Windows computers at home and one GPU machine. RagEmbed runs on the GPU machine; RagGripMcp runs on each computer, including computers without a GPU, and uses its configured RagEmbed endpoint for indexing and search. RagGripMcp and RagEmbed can also run together on the GPU machine using a loopback connection. Each machine's collection remains independent. Single-user scope does not introduce tenants, shared-user accounts, or per-user document permissions.
+Multiple RagGripMcp installations can use a shared RagEmbed endpoint for indexing and search while retaining independent local collections. RagGripMcp and RagEmbed can also run as separate processes on the same machine using a loopback connection. Single-user scope does not introduce tenants, shared-user accounts, or per-user document permissions.
 
 ```mermaid
 flowchart LR
@@ -26,12 +26,12 @@ flowchart LR
         IB[Local index B]
         MB <--> IB
     end
-    subgraph G[GPU computer]
+    subgraph G[RagEmbed host]
         E[RagEmbed REST service]
         D[RagData processing and chunking]
         L[Local models]
         E --> D
-        E --> L
+        E -->|Configured local inference| L
     end
     MA <-->|File data, embeddings, query and reranking| E
     MB <-->|File data, embeddings, query and reranking| E
@@ -48,7 +48,6 @@ The diagram summarizes PRD-023/PRD-024; model execution is selected inside RagEm
 - Shared RagEmbed file processing, chunking, embeddings, and reranking; local vector persistence on each RagGripMcp machine.
 - Interchangeable RagEmbed embedding clients for local inference and explicitly configured hosted cloud models; the exact multimodal model and compatible runtime remain open.
 - Collection capacity of 1,000,000 files and approximately 200 GB of source data, predominantly images.
-- A RagEmbed host with a GPU with a minimum of 16 GB VRAM; RagGripMcp machines do not require a GPU.
 - MCP retrieval over HTTP or stdio.
 - Server-hosted configuration UI and HTTP/REST API.
 - Foreground execution and native Windows service installation/uninstallation.
@@ -68,26 +67,17 @@ The diagram summarizes PRD-023/PRD-024; model execution is selected inside RagEm
 
 Exact format variants, Windows environments, model selections, and evaluation targets remain open below.
 
-## GPU requirement and development hardware
+## Inference hardware
 
-RagEmbed requires a GPU with a minimum of 16 GB VRAM, including when a hosted cloud embedding client is selected.
+RagEmbed requires a GPU with a minimum of 16 GB VRAM only when local inference is selected to generate embeddings. When a cloud-hosted embedding model is selected, RagEmbed requires no GPU, including for file processing through RagData.
 
-The owner's development setup is a reference environment, not the minimum supported configuration:
-
-| Item | Reported development setup |
-| --- | --- |
-| CPU | Intel Core i9; exact generation/model not yet specified |
-| System memory | 128 GB RAM |
-| GPU | NVIDIA Blackwell with 96 GB VRAM; exact device/driver not yet specified |
-| Target collection | 1,000,000 files; approximately 200 GB of source data, predominantly images |
-
-RagGripMcp indexing and retrieval on other machines require no GPU or locally loaded inference models. Windows compatibility, RAM minimums, and compatible device/driver support remain in PRD-Q004; evaluation targets remain in PRD-Q006.
+RagGripMcp indexing and retrieval require no GPU or locally loaded inference models. Windows compatibility, RAM minimums, and compatible device/driver support for local inference remain in PRD-Q004; evaluation targets remain in PRD-Q006.
 
 The source-data volume is a collection-capacity estimate; index size and model-cache size must be measured separately.
 
 ## Main user flows
 
-1. Configure RagEmbed's JSON file on the GPU machine, choose local or hosted inference, and start RagEmbed.
+1. Configure RagEmbed's JSON file, choose local or hosted inference, and start RagEmbed.
 2. Start RagGripMcp on each computer, open /config, and configure local directories and the RagEmbed endpoint.
 3. RagGripMcp sends file data to RagEmbed and stores returned text chunks or image records, source locations, and embeddings in its own local index.
 4. Observe processing and address file, endpoint, or model failures.
@@ -228,9 +218,9 @@ The first release must support Windows; Linux and macOS support is deferred to l
 
 - **PRD-009-AC01:** Installation and execution of both executables, local inference on RagEmbed, and indexing/retrieval from RagGripMcp pass on the applicable environments in the agreed v1 Windows compatibility matrix.
 - **PRD-009-AC02:** The v1 release does not claim Linux or macOS support.
-- **PRD-009-AC03:** The compatibility matrix includes a RagEmbed host with a compatible NVIDIA GPU with 16 GB VRAM and less than 128 GB RAM, plus a separate GPU-free RagGripMcp machine.
+- **PRD-009-AC03:** The compatibility matrix covers RagEmbed local embedding inference with a compatible NVIDIA GPU with 16 GB VRAM, hosted inference without a GPU, and a separate GPU-free RagGripMcp machine.
 
-**Dependencies / open decisions:** RagEmbed's minimum GPU VRAM is fixed at 16 GB. Windows versions/architectures, RAM minimums for each role, and compatible device/driver support remain in PRD-Q004.
+**Dependencies / open decisions:** Windows versions/architectures, RAM minimums for each role, and compatible device/driver support for local inference remain in PRD-Q004.
 
 <a id="prd-010"></a>
 #### PRD-010 — Support foreground and native service execution
@@ -379,7 +369,7 @@ The product must meet agreed retrieval-quality, latency, ingestion-freshness, an
 - **PRD-017-AC01:** A reproducible evaluation defines source fixtures, queries, relevant expected results, environment, and measurement procedure.
 - **PRD-017-AC02:** Recorded measurements meet the agreed quality, latency, freshness, and resource thresholds.
 
-**Dependencies / open decisions:** PRD-Q006 blocks finalization: the 1,000,000-file/~200 GB workload is agreed, but numeric quality/latency/freshness/resource thresholds and the lower-hardware benchmark environment are not. This requirement cannot be verified until they are defined.
+**Dependencies / open decisions:** PRD-Q006 blocks finalization: the 1,000,000-file/~200 GB workload is agreed, but numeric quality/latency/freshness/resource thresholds and the benchmark environment are not. This requirement cannot be verified until they are defined.
 
 <a id="prd-018"></a>
 #### PRD-018 — Make the remote content boundary explicit
@@ -428,7 +418,7 @@ The product must support indexing and searching a collection of 1,000,000 suppor
 
 - **PRD-021-AC01:** A versioned capacity fixture represents 1,000,000 valid supported files, approximately 200 GB of source data, and the agreed predominantly-image mix; eligible files can be indexed without an undocumented collection-size cap.
 - **PRD-021-AC02:** At the target scale, file/index counts and retrieval results correctly reflect the successfully indexed fixture and its source references.
-- **PRD-021-AC03:** Capacity validation runs on the agreed smaller-hardware RagEmbed host with a GPU-free RagGripMcp machine and records per-component index/model-cache disk use, observed RAM/VRAM use, and network conditions.
+- **PRD-021-AC03:** Capacity validation runs on the agreed per-component configurations in the Windows compatibility matrix and records index/model-cache disk use, observed RAM use, VRAM use where applicable, and network conditions.
 
 **Dependencies / open decisions:** Exact fixture composition and remaining hardware details remain in PRD-Q004/PRD-Q006. Initial-ingestion duration, search latency, update freshness, and resource ceilings remain separate open success targets.
 
@@ -444,27 +434,27 @@ The product must process large collections within documented working-memory budg
 **Acceptance criteria**
 
 - **PRD-022-AC01:** After interrupting and restarting ingestion, committed unchanged files retain their completed state and remaining work can resume under the documented recovery policy.
-- **PRD-022-AC02:** Discovery, processing, and model execution honor documented RAM/VRAM and concurrency/batch budgets during the capacity test without memory use growing unbounded with total file count.
+- **PRD-022-AC02:** Discovery, processing, and model execution honor documented RAM, applicable VRAM, and concurrency/batch budgets during the capacity test without memory use growing unbounded with total file count.
 
 **Dependencies / open decisions:** This recommendation follows from the agreed million-file workload. The owner must review it; QUEUE/GRIP/DAL define recovery and backpressure contracts, and PRD-Q006 defines measurable budgets.
 
 ### Shared inference across machines
 
 <a id="prd-023"></a>
-#### PRD-023 — Share one GPU host across independent local indexes
+#### PRD-023 — Share RagEmbed across independent local indexes
 
 **Kind:** Functional  
 **Release:** v1  
 **Decision:** Agreed
 
-The product must support multiple RagGripMcp installations using one separately deployed RagEmbed executable on a machine with a GPU with a minimum of 16 GB VRAM for file processing, chunking, embedding generation, and reranking, while each installation retains its own local collection and index.
+The product must support multiple RagGripMcp installations using one separately deployed RagEmbed executable for file processing, chunking, embedding generation, and reranking, while each installation retains its own local collection and index.
 
 **Acceptance criteria**
 
 - **PRD-023-AC01:** At least two RagGripMcp machines, including a machine without a GPU, index their own local files through the same RagEmbed endpoint without requiring inference models on the file-owning machines.
 - **PRD-023-AC02:** Each machine's MCP endpoint uses RagEmbed for query embedding and reranking and returns results only from its own local index, with citations identifying its original files.
 - **PRD-023-AC03:** File processing works without RagEmbed mounting or directly accessing the clients' file systems; file data is submitted by the owning machine and the returned chunks/embeddings are persisted there.
-- **PRD-023-AC04:** RagEmbed and RagGripMcp can run as separate processes on the GPU machine using a loopback endpoint; RagEmbed requires a GPU with a minimum of 16 GB VRAM even when it uses a hosted provider.
+- **PRD-023-AC04:** RagEmbed and RagGripMcp can run as separate processes on the same machine using a loopback endpoint with either local or hosted inference.
 
 **Dependencies / open decisions:** Refined by MCP-034 and the [RagEmbed requirements](07-rag-embed-requirements.md). The processing placement includes RagData extraction, OCR, and image preparation plus RagEmbed's direct multimodal inference so GPU-free clients can index all supported content. Detailed transfer limits, concurrent-client handling, and recovery policies remain draft contracts.
 
@@ -510,7 +500,7 @@ This structure defines the component boundaries under PRD-015, including a separ
 | Component | Responsibility | Requirements |
 | --- | --- | --- |
 | RagGripMcp | Per-machine executable, MCP/configuration hosting, UI, RagEmbed endpoint setting, and lifecycle | [Server](02-rag-grip-mcp-requirements.md) |
-| RagEmbed | GPU-host executable; REST file/query embeddings and reranking, model information, provider abstraction, JSON configuration; uses RagData | [Embedding service](07-rag-embed-requirements.md) |
+| RagEmbed | Separately deployable executable; REST file/query embeddings and reranking, model information, provider abstraction, JSON configuration; uses RagData | [Embedding service](07-rag-embed-requirements.md) |
 | RagGrip | Per-machine retrieval/service orchestration and calls to RagEmbed | [Core service](03-rag-grip-requirements.md), boundary draft |
 | RagDal | Persistence abstraction, queries, and index compatibility | Planned DAL document |
 | RagQueue | Machine-local discovery, scheduling, and ingestion lifecycle | Planned QUEUE document |
@@ -526,8 +516,8 @@ The product owner owns all questions. A blocking question must be resolved or it
 | --- | --- | --- | --- | --- |
 | PRD-Q002 | Exact text encodings/limits, PDF/Office extraction/citation corpus, OCR languages, and protected/malformed-file policy | PRD-005, PRD-006, PRD-007 | Yes | Modern Office and text/scanned PDFs agreed; detailed corpus pending |
 | PRD-Q003 | Exact direct multimodal embedding model, image formats/preprocessing, representative photos, and text-to-image retrieval-quality checks | PRD-008 | Yes | Direct image embeddings compatible with text queries agreed; model not finalized; formats, preprocessing, and evaluation remain open; runtime/provider details in EMB-Q003 |
-| PRD-Q004 | Windows versions/architectures, RAM minimums, and compatible NVIDIA GPU/drivers | PRD-009, PRD-014, PRD-020, PRD-021, PRD-023 | Yes | RagEmbed requires a GPU with a minimum of 16 GB VRAM; RagGripMcp supports GPU-free machines; remaining compatibility matrix, RAM minimums, and device/driver support pending |
-| PRD-Q006 | Evaluation/capacity fixture, quality/latency/freshness/ingestion-duration/resource targets, concurrent-client/network conditions, and measurement procedure | PRD-017, PRD-021, PRD-022, PRD-023 | Yes | 1,000,000 files/~200 GB per collection, predominantly images, agreed; development setup recorded; fixture details, per-component budgets, shared-host workload, network conditions, and time/quality thresholds pending |
+| PRD-Q004 | Windows versions/architectures, RAM minimums, and compatible NVIDIA GPU/drivers for local inference | PRD-009, PRD-014, PRD-020, PRD-021, PRD-023 | Yes | Local embedding inference and GPU-free hosted inference agreed; RagGripMcp supports GPU-free machines; remaining compatibility matrix, RAM minimums, and device/driver support pending |
+| PRD-Q006 | Evaluation/capacity fixture, quality/latency/freshness/ingestion-duration/resource targets, concurrent-client/network conditions, and measurement procedure | PRD-017, PRD-021, PRD-022, PRD-023 | Yes | 1,000,000 files/~200 GB per collection, predominantly images, agreed; fixture details, per-component budgets, shared-host workload, network conditions, and time/quality thresholds pending |
 
 ## Document readiness
 

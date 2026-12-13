@@ -318,7 +318,7 @@ The configuration API/UI must expose and persist a RagEmbed base endpoint used f
 - **MCP-034-AC03:** The UI displays RagEmbed's active embedding model, text/image input support, number of dimensions, and dimension-reduction support as read-only service information, with an explicit unavailable state when it cannot be obtained.
 - **MCP-034-AC04:** The configuration UI remains usable when the endpoint is unconfigured/unreachable; invalid URL syntax produces actionable validation feedback.
 
-**Dependencies / open decisions:** The endpoint is the additional connection setting requested by the owner. Provider/model choices and their credentials remain in RagEmbed's JSON file. Endpoint defaults, remote authentication, discovery/refresh, and apply timing remain in MCP-Q002/MCP-Q007/EMB-Q005; this draft introduces no separate model-management UI.
+**Dependencies / open decisions:** Provider/model choices and their credentials remain in RagEmbed's JSON file. Endpoint defaults, remote authentication, discovery/refresh, and apply timing remain in MCP-Q002/MCP-Q007/EMB-Q005; this draft introduces no separate model-management UI.
 
 <a id="mcp-035"></a>
 #### MCP-035 — Preserve local state when RagEmbed is unavailable
@@ -699,7 +699,7 @@ The product owner owns the product/behavior decisions. Component requirements ma
 
 - [Product requirements](01-product-requirements.md) define scope, per-component Windows/GPU support, bundled runtimes, shared inference/local-cloud providers, file capabilities, the million-file capacity target, and product evaluation.
 - [Core-service requirements](03-rag-grip-requirements.md) record the revised boundary; detailed orchestration, RagEmbed calls, search/reranking, and readiness requirements remain to be written.
-- [RagEmbed requirements](07-rag-embed-requirements.md) define the separately deployed GPU-host REST service, JSON configuration, provider abstraction, and file/query/reranking/model-information contracts.
+- [RagEmbed requirements](07-rag-embed-requirements.md) define the separately deployed REST service, JSON configuration, provider abstraction, and file/query/reranking/model-information contracts.
 - Planned DAL/QUEUE/DATA documents must cover machine-local persistence/recovery and monitored-file lifecycle, plus RagData extraction/chunking/citation contracts used by RagEmbed.
 - The configuration schema/effect table must reflect these owning contracts. Do not finalize host behavior independently of them.
 
