@@ -31,7 +31,7 @@ Retrieval algorithms and RagEmbed calls belong to RagGrip. Persistence/compatibi
 
 - Linux/macOS service integration in v1.
 - Direct local/cloud model integrations, model selection/download/cache management, server-generated answers, or multi-user accounts; provider/model configuration belongs to RagEmbed's JSON file.
-- Detailed extraction/retrieval/storage algorithms and benchmark thresholds; these are owned by the relevant requirements, with product-level evaluation in PRD-017.
+- Detailed extraction/retrieval/storage algorithms; these belong to the owning components, with representative product-level retrieval checks in PRD-017.
 
 ## User and caller flows
 
@@ -697,7 +697,7 @@ The product owner owns the product/behavior decisions. Component requirements ma
 
 ## Dependencies and ownership
 
-- [Product requirements](01-product-requirements.md) define scope, per-component Windows/GPU support, bundled runtimes, shared inference/local-cloud providers, file capabilities, the million-file capacity target, and product evaluation.
+- [Product requirements](01-product-requirements.md) define scope, per-component Windows/GPU support, bundled runtimes, shared inference/local-cloud providers, file capabilities, hardware/database-dependent capacity, and representative retrieval checks.
 - [Core-service requirements](03-rag-grip-requirements.md) record the revised boundary; detailed orchestration, RagEmbed calls, search/reranking, and readiness requirements remain to be written.
 - [RagEmbed requirements](07-rag-embed-requirements.md) define the separately deployed REST service, JSON configuration, provider abstraction, and file/query/reranking/model-information contracts.
 - Planned DAL/QUEUE/DATA documents must cover machine-local persistence/recovery and monitored-file lifecycle, plus RagData extraction/chunking/citation contracts used by RagEmbed.

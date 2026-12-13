@@ -47,7 +47,6 @@ The diagram summarizes PRD-023/PRD-024; model execution is selected inside RagEm
 - Text/source files, text and scanned PDFs, modern Office files, and photographs indexed through direct multimodal embeddings compatible with text queries.
 - Shared RagEmbed file processing, chunking, embeddings, and reranking; local vector persistence on each RagGripMcp machine.
 - Interchangeable RagEmbed embedding clients for local inference and explicitly configured hosted cloud models; the exact multimodal model and compatible runtime remain open.
-- Collection capacity of 1,000,000 files and approximately 200 GB of source data, predominantly images.
 - MCP retrieval over HTTP or stdio.
 - Server-hosted configuration UI and HTTP/REST API.
 - Foreground execution and native Windows service installation/uninstallation.
@@ -65,15 +64,19 @@ The diagram summarizes PRD-023/PRD-024; model execution is selected inside RagEm
 - OCR as the primary photograph-search strategy; scanned-PDF OCR remains in scope.
 - Document macro execution.
 
-Exact format variants, Windows environments, model selections, and evaluation targets remain open below.
+Exact format variants, Windows environments, model selections, and representative retrieval scenarios remain open below.
 
 ## Inference hardware
 
 RagEmbed requires a GPU with a minimum of 16 GB VRAM only when local inference is selected to generate embeddings. When a cloud-hosted embedding model is selected, RagEmbed requires no GPU, including for file processing through RagData.
 
-RagGripMcp indexing and retrieval require no GPU or locally loaded inference models. Windows compatibility, RAM minimums, and compatible device/driver support for local inference remain in PRD-Q004; evaluation targets remain in PRD-Q006.
+RagGripMcp indexing and retrieval require no GPU or locally loaded inference models. Windows compatibility and compatible device/driver support for local inference remain in PRD-Q004. RAM and storage recommendations depend on the selected model/backend and the user's collection.
 
-The source-data volume is a collection-capacity estimate; index size and model-cache size must be measured separately.
+## Collection capacity and performance
+
+The product is intended for personal use, with one local vector database per RagGripMcp instance. Practical collection capacity depends on the selected vector database, the user's available RAM and storage, and the number and dimensions of indexed records. Source-data size alone does not determine index size; model caches also consume storage.
+
+Indexing throughput and search latency also depend on the user's CPU, inference hardware or hosted provider, file content, and network connection to RagEmbed. v1 has no fixed collection-size, throughput, or latency guarantee. Representative measurements can guide implementation and hardware recommendations without making a particular dataset size or benchmark result a release requirement.
 
 ## Main user flows
 
@@ -220,7 +223,7 @@ The first release must support Windows; Linux and macOS support is deferred to l
 - **PRD-009-AC02:** The v1 release does not claim Linux or macOS support.
 - **PRD-009-AC03:** The compatibility matrix covers RagEmbed local embedding inference with a compatible NVIDIA GPU with 16 GB VRAM, hosted inference without a GPU, and a separate GPU-free RagGripMcp machine.
 
-**Dependencies / open decisions:** Windows versions/architectures, RAM minimums for each role, and compatible device/driver support for local inference remain in PRD-Q004.
+**Dependencies / open decisions:** Windows versions/architectures and compatible device/driver support for local inference remain in PRD-Q004. Model/backend memory needs and hardware recommendations can be documented during implementation.
 
 <a id="prd-010"></a>
 #### PRD-010 — Support foreground and native service execution
@@ -284,11 +287,11 @@ The product must update changed files, remove deleted files and files under remo
 
 **Acceptance criteria**
 
-- **PRD-013-AC01:** New and changed supported files become searchable after successful processing within the agreed freshness target.
+- **PRD-013-AC01:** New and changed supported files become searchable after successful processing.
 - **PRD-013-AC02:** Deleted files and files under a removed monitored directory cease to appear in search after the corresponding change is processed.
 - **PRD-013-AC03:** A temporary read/processing failure preserves the file's last successfully indexed content and visibly marks it stale until successful processing or a confirmed deletion.
 
-**Dependencies / open decisions:** Freshness targets and detailed discovery/retry behavior belong to QUEUE.
+**Dependencies / open decisions:** Detailed discovery/retry behavior belongs to QUEUE.
 
 ### Architecture constraints
 
@@ -335,7 +338,7 @@ The Windows distributions for RagGripMcp and RagEmbed must ship their required .
 - **PRD-020-AC02:** Configuration, direct multimodal embedding, reranking, image preprocessing, and OCR do not require a user-installed Python environment, Ollama, or an additional model server; RagGripMcp machines use RagEmbed without local inference dependencies.
 - **PRD-020-AC03:** Required local models can be acquired and cached on the RagEmbed host and then used without Internet access; remote RagGripMcp machines still require connectivity to RagEmbed, and a selected hosted provider requires its network connection.
 
-**Dependencies / open decisions:** Exact native backends, compatible GPU/drivers, RAM minimums, and distribution packaging are selected/documented under PRD-Q004 and EMB-Q003.
+**Dependencies / open decisions:** Exact native backends, compatible GPU/drivers, and distribution packaging are selected/documented under PRD-Q004 and EMB-Q003.
 
 ### Quality and recovery
 
@@ -356,20 +359,20 @@ The product must expose indexing/model readiness and actionable processing failu
 **Dependencies / open decisions:** Error categories and observability details require GRIP, QUEUE, DATA, and MCP-021.
 
 <a id="prd-017"></a>
-#### PRD-017 — Meet agreed retrieval and resource targets
+#### PRD-017 — Verify retrieval on representative supported content
 
 **Kind:** Quality  
 **Release:** v1  
 **Decision:** Proposed
 
-The product must meet agreed retrieval-quality, latency, ingestion-freshness, and resource targets on a versioned representative corpus and documented Windows environment.
+The product must demonstrate retrieval of relevant source content using representative supported files and text queries on a documented supported Windows configuration.
 
 **Acceptance criteria**
 
-- **PRD-017-AC01:** A reproducible evaluation defines source fixtures, queries, relevant expected results, environment, and measurement procedure.
-- **PRD-017-AC02:** Recorded measurements meet the agreed quality, latency, freshness, and resource thresholds.
+- **PRD-017-AC01:** Reproducible scenarios identify supported source files, text queries, expected text or photograph matches, and the hardware, model/provider, and database configuration used.
+- **PRD-017-AC02:** The scenarios return the expected relevant text or photograph matches with valid source citations, covering the supported content requirements PRD-005 through PRD-008.
 
-**Dependencies / open decisions:** PRD-Q006 blocks finalization: the 1,000,000-file/~200 GB workload is agreed, but numeric quality/latency/freshness/resource thresholds and the benchmark environment are not. This requirement cannot be verified until they are defined.
+**Dependencies / open decisions:** Representative format and photograph cases are refined under PRD-Q002/PRD-Q003. Fixture size and measurement tooling can be selected during planning; numeric capacity, timing, and resource thresholds are not required for finalization.
 
 <a id="prd-018"></a>
 #### PRD-018 — Make the remote content boundary explicit
@@ -405,38 +408,21 @@ The product must prevent searches from mixing incompatible embedding representat
 
 **Dependencies / open decisions:** Reindex triggers, search rejection during full reindexing, and managed migration are agreed. Migration query availability and transition cancellation/recovery remain open in MCP-Q006.
 
-<a id="prd-021"></a>
-#### PRD-021 — Support the target collection capacity
-
-**Kind:** Quality  
-**Release:** v1  
-**Decision:** Agreed
-
-The product must support indexing and searching a collection of 1,000,000 supported files with approximately 200 GB of source data, predominantly images.
-
-**Acceptance criteria**
-
-- **PRD-021-AC01:** A versioned capacity fixture represents 1,000,000 valid supported files, approximately 200 GB of source data, and the agreed predominantly-image mix; eligible files can be indexed without an undocumented collection-size cap.
-- **PRD-021-AC02:** At the target scale, file/index counts and retrieval results correctly reflect the successfully indexed fixture and its source references.
-- **PRD-021-AC03:** Capacity validation runs on the agreed per-component configurations in the Windows compatibility matrix and records index/model-cache disk use, observed RAM use, VRAM use where applicable, and network conditions.
-
-**Dependencies / open decisions:** Exact fixture composition and remaining hardware details remain in PRD-Q004/PRD-Q006. Initial-ingestion duration, search latency, update freshness, and resource ceilings remain separate open success targets.
-
 <a id="prd-022"></a>
-#### PRD-022 — Bound and resume large-collection ingestion
+#### PRD-022 — Bound ingestion work and preserve progress
 
 **Kind:** Operational  
 **Release:** v1  
 **Decision:** Proposed
 
-The product must process large collections within documented working-memory budgets and preserve ingestion progress so a restart can resume work without repeating successfully committed unchanged files solely because the process restarted.
+The product must bound in-flight ingestion work and preserve progress so a restart can resume work without repeating successfully committed unchanged files solely because the process restarted.
 
 **Acceptance criteria**
 
 - **PRD-022-AC01:** After interrupting and restarting ingestion, committed unchanged files retain their completed state and remaining work can resume under the documented recovery policy.
-- **PRD-022-AC02:** Discovery, processing, and model execution honor documented RAM, applicable VRAM, and concurrency/batch budgets during the capacity test without memory use growing unbounded with total file count.
+- **PRD-022-AC02:** Transient ingestion work is bounded independently of total collection size; processing does not require all file contents or pending processing payloads to be held in memory at once. Persisted index size and database memory use can grow with indexed content.
 
-**Dependencies / open decisions:** This recommendation follows from the agreed million-file workload. The owner must review it; QUEUE/GRIP/DAL define recovery and backpressure contracts, and PRD-Q006 defines measurable budgets.
+**Dependencies / open decisions:** QUEUE/GRIP/DAL define recovery and backpressure behavior. Concurrency and batch settings can be selected during planning to suit the execution hardware and model/provider limits; no fixed collection-size fixture or RAM/VRAM benchmark budget is required.
 
 ### Shared inference across machines
 
@@ -514,10 +500,9 @@ The product owner owns all questions. A blocking question must be resolved or it
 
 | ID | Decision needed | Affected requirements | Blocks finalization? | Resolution |
 | --- | --- | --- | --- | --- |
-| PRD-Q002 | Exact text encodings/limits, PDF/Office extraction/citation corpus, OCR languages, and protected/malformed-file policy | PRD-005, PRD-006, PRD-007 | Yes | Modern Office and text/scanned PDFs agreed; detailed corpus pending |
-| PRD-Q003 | Exact direct multimodal embedding model, image formats/preprocessing, representative photos, and text-to-image retrieval-quality checks | PRD-008 | Yes | Direct image embeddings compatible with text queries agreed; model not finalized; formats, preprocessing, and evaluation remain open; runtime/provider details in EMB-Q003 |
-| PRD-Q004 | Windows versions/architectures, RAM minimums, and compatible NVIDIA GPU/drivers for local inference | PRD-009, PRD-014, PRD-020, PRD-021, PRD-023 | Yes | Local embedding inference and GPU-free hosted inference agreed; RagGripMcp supports GPU-free machines; remaining compatibility matrix, RAM minimums, and device/driver support pending |
-| PRD-Q006 | Evaluation/capacity fixture, quality/latency/freshness/ingestion-duration/resource targets, concurrent-client/network conditions, and measurement procedure | PRD-017, PRD-021, PRD-022, PRD-023 | Yes | 1,000,000 files/~200 GB per collection, predominantly images, agreed; fixture details, per-component budgets, shared-host workload, network conditions, and time/quality thresholds pending |
+| PRD-Q002 | Exact text encodings/limits, PDF/Office extraction/citation corpus, OCR languages, and protected/malformed-file policy | PRD-005, PRD-006, PRD-007, PRD-017 | Yes | Modern Office and text/scanned PDFs agreed; detailed corpus pending |
+| PRD-Q003 | Exact direct multimodal embedding model, image formats/preprocessing, representative photos, and text-to-image retrieval-quality checks | PRD-008, PRD-017 | Yes | Direct image embeddings compatible with text queries agreed; model not finalized; formats, preprocessing, and evaluation remain open; runtime/provider details in EMB-Q003 |
+| PRD-Q004 | Windows versions/architectures and compatible NVIDIA GPU/drivers for local inference | PRD-009, PRD-014, PRD-020, PRD-023 | Yes | Local embedding inference and GPU-free hosted inference agreed; RagGripMcp supports GPU-free machines; remaining Windows/device/driver compatibility pending; model/backend memory needs and collection-dependent hardware recommendations belong to implementation |
 
 ## Document readiness
 

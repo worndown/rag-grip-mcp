@@ -74,6 +74,8 @@ Give unresolved questions IDs such as `MCP-Q001`. Record the decision needed, af
 
 Resolve every blocking product/behavior question or explicitly defer the affected capability before finalization. Implementation choices that preserve agreed behavior can be resolved in plans; routine algorithm, route-name, or library choices do not require product approval. In mixed question rows, only unresolved release behavior blocks finalization. A proposal is not automatically an agreed requirement.
 
+Capacity estimates, benchmark dataset sizes, and hardware-dependent performance/resource tuning do not block finalization. Numeric targets become release requirements only when the owner explicitly adopts them. Verification should establish the required behavior on representative supported configurations without introducing additional scale or performance obligations.
+
 ## Delivery tracking after finalization
 
 Once the owner finalizes the release requirement set, establish this chain:
@@ -93,7 +95,7 @@ Verification evidence identifies the delivered revision/environment, check, outc
 - All release requirement documents exist and are finalized by the owner.
 - Every in-scope obligation has an ID, release, and observable acceptance criteria.
 - Blocking questions are resolved; exclusions, dependencies, and component ownership are explicit.
-- The evaluation corpus/environment and measurable quality/performance/resource targets are agreed.
+- Acceptance criteria identify the representative scenarios and supported environments needed to verify required behavior.
 - Every ID/link reference resolves to a current requirement, criterion, or unresolved question.
 
 ### G-PLAN — Implementation plans ready

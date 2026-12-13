@@ -1,1 +1,15 @@
-<Solution />
+<Solution>
+  <Folder Name="/docs/" />
+  <Folder Name="/docs/plans/">
+    <File Path="docs/plans/README.md" />
+  </Folder>
+  <Folder Name="/docs/requirements/">
+    <File Path="docs/requirements/01-product-requirements.md" />
+    <File Path="docs/requirements/02-rag-grip-mcp-requirements.md" />
+    <File Path="docs/requirements/03-rag-grip-requirements.md" />
+    <File Path="docs/requirements/07-rag-embed-requirements.md" />
+    <File Path="docs/requirements/README.md" />
+    <File Path="docs/requirements/_template.md" />
+  </Folder>
+  <Folder Name="/docs/tracking/" />
+</Solution>

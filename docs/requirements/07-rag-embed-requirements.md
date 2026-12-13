@@ -229,7 +229,7 @@ RagEmbed must acquire and cache supported local multimodal embedding, reranking,
 - **EMB-009-AC02:** Once the required local models are cached, they load and run without fetching them again or contacting a cloud inference service.
 - **EMB-009-AC03:** Failed/interrupted acquisition is visible and a partial model is not reported ready.
 
-**Dependencies / open decisions:** Model/cache controls reside in RagEmbed's JSON configuration. Exact models, initiation/retry/integrity, disk/memory budgets, and cache cleanup remain in EMB-Q003.
+**Dependencies / open decisions:** Model/cache controls reside in RagEmbed's JSON configuration. Exact models, initiation/retry/integrity, and cache cleanup remain in EMB-Q003. Model storage/memory needs and cache-size tuning can be documented during implementation.
 
 <a id="emb-010"></a>
 #### EMB-010 — Bound and separate requests from multiple callers
@@ -237,17 +237,17 @@ RagEmbed must acquire and cache supported local multimodal embedding, reranking,
 **Kind:** Operational  
 **Release:** v1  
 **Decision:** Proposed  
-**Parents:** [PRD-017](01-product-requirements.md#prd-017), [PRD-022](01-product-requirements.md#prd-022), [PRD-023](01-product-requirements.md#prd-023)
+**Parents:** [PRD-022](01-product-requirements.md#prd-022), [PRD-023](01-product-requirements.md#prd-023)
 
-RagEmbed must handle requests from multiple RagGripMcp instances within documented resource/concurrency limits without mixing their processing results.
+RagEmbed must bound in-flight work from multiple RagGripMcp instances using configured concurrency/batch settings and model/provider limits without mixing their processing results.
 
 **Acceptance criteria**
 
 - **EMB-010-AC01:** Overlapping requests from at least two callers correlate chunks/vectors/rerank results only to their originating request/candidate IDs, even when local source paths or IDs are identical across machines.
-- **EMB-010-AC02:** File transfer, temporary processing data, queued/running work, and model batches obey documented disk/RAM/concurrency limits and applicable VRAM limits; overload returns an explicit busy/retryable outcome or follows a documented bounded queue.
+- **EMB-010-AC02:** File transfers, temporary processing data, queued/running work, and model batches remain bounded by the configured processing settings and model/provider input limits; overload returns an explicit busy/retryable outcome or follows a documented bounded queue.
 - **EMB-010-AC03:** One malformed or failed file request does not stop valid unrelated requests; stopping a RagGripMcp process does not terminate RagEmbed or other callers' work.
 
-**Dependencies / open decisions:** Scheduling, query-versus-ingestion priority, numeric limits, and shared-host evaluation remain in EMB-Q004 and PRD-Q006. Caller separation is request/result correlation within single-user scope, not a new tenancy model.
+**Dependencies / open decisions:** Overload/cancellation behavior remains in EMB-Q004. Scheduling strategy and hardware-dependent concurrency/batch defaults can be selected during planning without a fixed shared-host workload or performance benchmark. Caller separation is request/result correlation within single-user scope, not a new tenancy model.
 
 <a id="emb-011"></a>
 #### EMB-011 — Report failures and interruption explicitly
@@ -293,13 +293,13 @@ The product owner owns these decisions. Shared contracts are refined with GRIP/D
 | --- | --- | --- | --- | --- | --- |
 | EMB-Q001 | Executable hosting/service policy, JSON location/schema/defaults, invalid-config behavior, first-run setup, and restart/reload semantics | EMB-001, EMB-002, EMB-011 | Product owner | Yes | Separate executable and all-JSON configuration agreed; detailed lifecycle pending; RagGripMcp's service-install obligation does not automatically apply to RagEmbed |
 | EMB-Q002 | File transfer and text/image result contract, image-record granularity/source metadata, request/image size limits, sync/async completion, query/rerank inputs and limits, and model-information schema | EMB-003, EMB-004, EMB-005, EMB-007, EMB-011 | Product owner | Yes | REST file/query embedding, reranking, and model information agreed; image results need source references without generated text; exact payloads, image-candidate transfer if needed, and completion behavior pending |
-| EMB-Q003 | Exact direct multimodal embedding model, local/cloud clients and compatible native runtimes, text/image encoders and preprocessing, rerankers, tokenizer support, revisions/formats, dimensions/reduction, acquisition/cache policy, and GPU budgets | EMB-003, EMB-004, EMB-005, EMB-006, EMB-007, EMB-008, EMB-009 | Product owner | Yes | Direct image embeddings compatible with text queries and local/cloud abstraction agreed; exact model, providers, runtime, preprocessing, and reduction behavior remain undecided |
-| EMB-Q004 | Representation/processing change detection, concurrent scheduling/budgets, bounded retries/overload, cancellation/partial results, rerank optionality, image-only/mixed-candidate ranking and score merging, and caller recovery | EMB-005, EMB-008, EMB-010, EMB-011 | Product owner | Yes | Independent local indexes and no incompatible vector mixing agreed; image retrieval cannot depend on captions; detailed metadata, modality-aware ranking, and operational policies pending |
+| EMB-Q003 | Exact direct multimodal embedding model, local/cloud clients and compatible native runtimes, text/image encoders and preprocessing, rerankers, tokenizer support, revisions/formats, dimensions/reduction, and acquisition/cache policy | EMB-003, EMB-004, EMB-005, EMB-006, EMB-007, EMB-008, EMB-009 | Product owner | Yes | Direct image embeddings compatible with text queries and local/cloud abstraction agreed; exact model, providers, runtime, preprocessing, and reduction behavior remain undecided; model memory needs and hardware-dependent tuning belong to implementation |
+| EMB-Q004 | Representation/processing change detection, bounded retries/overload, cancellation/partial results, rerank optionality, image-only/mixed-candidate ranking and score merging, and caller recovery | EMB-005, EMB-008, EMB-010, EMB-011 | Product owner | Yes | Independent local indexes and no incompatible vector mixing agreed; image retrieval cannot depend on captions; detailed metadata, modality-aware ranking, and recovery/overload policies pending; scheduling and hardware-dependent tuning belong to planning |
 | EMB-Q005 | RagEmbed LAN authentication, credential transport if required, TLS/trusted-network policy, and diagnostics/content retention | EMB-012 | Product owner | Yes | Cross-machine connectivity required; explicit binding/content disclosure proposed; access policy remains for review rather than assuming RagGripMcp's inbound keys also authenticate its outbound RagEmbed calls |
 
 ## Dependencies and ownership
 
-- [Product requirements](01-product-requirements.md) define shared inference, provider-dependent hardware requirements, file capabilities, Windows/runtime constraints, independent local indexes, content boundaries, and evaluation targets.
+- [Product requirements](01-product-requirements.md) define shared inference, provider-dependent hardware requirements, file capabilities, Windows/runtime constraints, independent local indexes, content boundaries, and representative retrieval checks.
 - [RagGripMcp requirements](02-rag-grip-mcp-requirements.md) define the endpoint setting, read-only service metadata, local configuration/MCP hosting, and caller failure presentation.
 - [RagGrip boundary draft](03-rag-grip-requirements.md) assigns orchestration of file processing, query embedding, local candidate retrieval, reranking, and compatibility checks to the client side.
 - RagData owns extraction/OCR/image-preparation/text-chunking/source-location implementations; RagEmbed hosts those operations and direct multimodal model execution. Detailed DATA requirements remain unwritten.
