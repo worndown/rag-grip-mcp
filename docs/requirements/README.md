@@ -6,7 +6,7 @@ Requirements define what RAG Grip MCP must do. Implementation plans will define 
 
 The product, server, and RagEmbed documents are working drafts for owner review. The core-service document records component boundaries but has no detailed requirements; DAL, QUEUE, and DATA requirement documents have not been written.
 
-The current architecture supports several RagGripMcp installations with independent machine-local indexes using one GPU-host RagEmbed executable for file processing, chunking, embeddings, and reranking. RagEmbed uses RagData and owns JSON-based local/cloud model configuration; RagGripMcp configures its endpoint. See PRD-023/PRD-024, MCP-034, and the EMB requirements.
+The current architecture supports several RagGripMcp installations with independent machine-local indexes using one GPU-host RagEmbed executable for file processing, text chunking, direct multimodal embeddings, and reranking. Photographs are embedded from image inputs for compatible text-query retrieval without intermediate captions; the exact multimodal model/runtime remains open. RagEmbed uses RagData and owns JSON-based local/cloud model configuration; RagGripMcp configures its endpoint. See PRD-008/PRD-023/PRD-024, MCP-034, and the EMB requirements.
 
 ## Working on drafts
 
@@ -25,8 +25,8 @@ Do not add retirement records, replacement histories, draft change logs, impleme
 | [Core service](03-rag-grip-requirements.md) | GRIP | Per-machine retrieval/index orchestration and RagEmbed calls; boundary draft, detailed requirements pending |
 | `04-rag-dal-requirements.md` (planned) | DAL | Persistence, queries, compatibility, and database recovery |
 | `05-rag-queue-requirements.md` (planned) | QUEUE | Discovery, scheduling, changes, and ingestion |
-| `06-rag-data-requirements.md` (planned) | DATA | Extraction, OCR, photo descriptions, chunking, and source locations used by RagEmbed |
-| [Embedding service](07-rag-embed-requirements.md) | EMB | GPU-host executable, RagData processing, REST embeddings/reranking/model information, JSON configuration, and local/cloud clients |
+| `06-rag-data-requirements.md` (planned) | DATA | Extraction, OCR, image preparation, text chunking, and source locations used by RagEmbed |
+| [Embedding service](07-rag-embed-requirements.md) | EMB | GPU-host executable, RagData processing, REST text/image/query embeddings, reranking/model information, JSON configuration, and local/cloud clients |
 | [Requirement template](_template.md) | — | Pattern for future documents |
 | [Plan conventions](../plans/README.md) | PLAN | Planning and task exit criteria |
 

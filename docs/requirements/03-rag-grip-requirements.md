@@ -12,7 +12,7 @@
 
 RagGrip implements the service hosted by each RagGripMcp installation. It orchestrates machine-local indexing and retrieval through RagQueue/RagDal and calls the configured RagEmbed REST endpoint for file processing, document/query embeddings, reranking, and model information.
 
-RagEmbed owns model execution and uses RagData for file extraction, OCR, local Florence descriptions, chunking, and source-location metadata. RagGrip does not load inference models or require a local GPU. The file-owning machine reads its own file data, and RagEmbed receives that data rather than accessing the machine's directories.
+RagEmbed owns direct multimodal model execution and uses RagData for file extraction, OCR, image preparation, text chunking, and source-location metadata. RagGrip does not load inference models or require a local GPU. The file-owning machine reads its own file data, and RagEmbed receives that data rather than accessing the machine's directories. Photographs are indexed from image inputs, with compatible text-query embeddings and no intermediate caption generation; the exact model/runtime remains undecided.
 
 ## Boundaries to refine
 
@@ -20,11 +20,11 @@ This map describes the current architecture; detailed GRIP requirements remain t
 
 | Area | RagGrip/client-side role | Owning requirements |
 | --- | --- | --- |
-| File ingestion | Coordinate local file reads/jobs, submit file data and per-collection chunk settings, and persist returned chunks/vectors/source metadata locally | PRD-013, PRD-023, EMB-003; detailed QUEUE/DAL/GRIP requirements pending |
-| Query embedding | Request a query vector from RagEmbed and enforce compatibility with the local index | PRD-019, MCP-018, EMB-004, proposed EMB-008 |
-| Candidate retrieval | Search only this installation's local index and apply its query/path/type filters | PRD-001, PRD-004, PRD-023, MCP-024 |
-| Reranking | Submit query/candidate text and map returned IDs/scores back to local source records | EMB-005, MCP-025 |
-| Compatibility/transitions | Detect remote embedding/processing changes, coordinate reindexing, and reject searches during full reindexing | PRD-019, MCP-018; proposed EMB-008 |
+| File ingestion | Coordinate local file reads/jobs, submit file data and per-collection text chunk settings, and persist returned text chunks or image records/vectors/source metadata locally | PRD-008, PRD-013, PRD-023, EMB-003; detailed QUEUE/DAL/GRIP requirements pending |
+| Query embedding | Request a text-query vector from RagEmbed and enforce compatibility with the local text/image index | PRD-019, MCP-018, EMB-004, proposed EMB-008 |
+| Candidate retrieval | Search only this installation's local text/image index and apply its query/path/type filters | PRD-001, PRD-004, PRD-008, PRD-023, MCP-024 |
+| Reranking | Submit text candidates for reranking and map returned IDs/scores to local sources; define image-only candidate ranking and mixed-result score merging without requiring captions | EMB-005, MCP-025; EMB-Q002/EMB-Q004 and detailed GRIP policy pending |
+| Compatibility/transitions | Detect remote embedding/encoder/image-preprocessing/text-chunking changes, coordinate reindexing, and reject searches during full reindexing | PRD-019, MCP-018; proposed EMB-008 |
 | Readiness/failure | Surface remote-service and local processing/index states; retain last-good local content under the caller recovery policy | PRD-013, PRD-016, MCP-021; proposed MCP-035 |
 
 ## Dependencies and remaining work
