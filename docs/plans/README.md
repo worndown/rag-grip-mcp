@@ -1,59 +1,48 @@
 # Implementation plans
 
-## Current state
+The release requirements are still being defined. Detailed implementation plans will turn the agreed [functional requirements](../requirements/README.md) into concrete work.
 
-The project is still defining requirements. Detailed planning and delivery tracking begin after the owner finalizes the complete release requirement set under [G-REQ](../requirements/README.md#g-req--requirements-ready).
+## Existing technical inputs
 
-This file supplies conventions and a task pattern; it is not an implementation plan.
+These choices are retained here for planning, outside the functional specification.
 
-## Layout and identity
+| Input | State |
+| --- | --- |
+| Windows 10/11 distributions | Agreed |
+| C# and .NET 10 SDK for executables and backend libraries | Draft |
+| Ship required .NET/native runtime components, including CUDA 13 runtimes in RagEmbed; acquire model files separately | Agreed |
+| Microsoft.Extensions.* and ModelContextProtocol libraries in RagGripMcp | Draft |
+| Strongly typed runtime configuration persisted as config.json | Draft |
+| React and TypeScript UI, bundled under RagGripMcp/WebAssets | Proposed |
+| Source projects: RagGripMcp, RagEmbed, RagGrip, RagDal, RagQueue, RagData under /src; corresponding <Component>Tests projects under /tests | Draft |
 
-Use one plan per component or bounded feature, for example `mcp-implementation-plan.md`. Give plans stable IDs such as `PLAN-MCP-001` and tasks IDs such as `PLAN-MCP-001-T001`. Do not reuse or renumber IDs after recording work against them.
+Select the multimodal model/providers, inference backends, database, API schemas, libraries, packaging details, and processing algorithms during detailed planning. They must satisfy the functional requirements, including direct text/image/video/PDF/document input and compatible query embeddings.
 
-Each plan records:
+## Plan format
 
-- Status, owner, target release, and the requirement baseline revisions it implements.
-- Covered requirement and acceptance-criterion IDs.
-- Architecture/design choices and their rationale.
-- Tasks, dependencies, deliverables, risks requiring concrete handling, and recovery/data-transition work.
-- Verification methods and task exit criteria.
-- Its baseline revision/date/approver and relevant [G-PLAN](../requirements/README.md#g-plan--implementation-plans-ready) checks.
-
-Plans refine requirements; they do not silently change scope or acceptance criteria. Send requirement changes back through the requirements protocol.
-
-## Task pattern
+Use one plan per component or bounded feature. Record its release, requirement revision, design decisions, and task dependencies. Use stable plan/task IDs such as PLAN-MCP-001 and PLAN-MCP-001-T001.
 
 ### PLAN-AREA-001-T001 — <Deliverable>
 
-**Requirement coverage:** <linked requirement and acceptance-criterion IDs>  
-**Dependencies:** <task/component dependencies>  
-**Deliverable:** <bounded, reviewable result>
+**Requirement coverage:** <requirement and acceptance-criterion IDs>\
+**Dependencies:** <tasks/components>\
+**Deliverable:** <concrete reviewable result>
 
 **Implementation steps**
 
-1. <Concrete action>
-2. <Concrete action>
+1. <Specific change and location.>
+2. <Specific integration or recovery work.>
 
 **Verification**
 
-| Acceptance criterion | Method / check | Fixture / environment | Expected outcome |
-| --- | --- | --- | --- |
-| AREA-001-AC01 | <test, manual scenario, inspection, or benchmark> | <setup> | <observable result> |
+| Acceptance criterion | Check | Expected result |
+| --- | --- | --- |
+| AREA-001-AC01 | <test, integration scenario, or inspection> | <observable outcome> |
 
 **Exit criteria**
 
-- The specified deliverable exists at the reviewed revision.
-- Every mapped check has the expected result.
-- Any recovery/error-path work assigned to this task is verified.
-- Evidence and remaining issues are recorded in the delivery tracking established after requirements are finalized.
+- The deliverable exists and the mapped acceptance checks pass.
+- Results and evidence identify the delivered revision.
 
-Support tasks may reference relevant constraints/gates rather than falsely claiming functional acceptance coverage.
-
-## Traceability and execution
-
-After requirements are finalized, map every in-scope acceptance criterion to one or more tasks/checks in the delivery coverage register. Update that register when plans are finalized and verification changes.
-
-During delivery, record completed task work and results in the completion journal. Evidence identifies the tested commit/build or local snapshot, environment, exact check, and result. A task completion record is not a substitute for passing acceptance criteria.
-
-Use meaningful checks appropriate to the change. A test that merely mirrors implementation does not establish the intended behavior.
+After requirements are finalized, maintain requirement-to-task/check coverage and record delivery results. Plans may refine implementation choices; changes to required behavior belong in the requirements.
 

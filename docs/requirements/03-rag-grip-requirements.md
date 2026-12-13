@@ -1,32 +1,20 @@
 # RagGrip core-service boundary draft
 
-| Field | Value |
-| --- | --- |
-| Document status | Draft — component boundaries; detailed requirements not yet written |
-| Owner | Product owner |
-| Target release | v1: Windows, single user, per-machine index |
-| Last updated | 2026-12-13 |
-| Protocol | [Requirements and planning conventions](README.md) |
+**Status:** Draft — detailed requirements pending\
+**Release:** v1, Windows, single user\
+**Updated:** 2026-12-13
 
-## Purpose and responsibility
+RagGrip orchestrates indexing and retrieval for one RagGripMcp installation. It calls the configured RagEmbed endpoint and uses RagQueue and RagDal to maintain that installation's local index.
 
-RagGrip implements the service hosted by each RagGripMcp installation. It orchestrates machine-local indexing and retrieval through RagQueue/RagDal and calls the configured RagEmbed REST endpoint for file processing, document/query embeddings, reranking, and model information.
-
-RagEmbed owns direct multimodal model execution and uses RagData for file extraction, OCR, image preparation, text chunking, and source-location metadata. RagGrip does not load inference models or require a local GPU. The file-owning machine reads its own file data, and RagEmbed receives that data rather than accessing the machine's directories. Photographs are indexed from image inputs, with compatible text-query embeddings and no intermediate caption generation; the exact model/runtime remains undecided.
-
-## Boundaries to refine
-
-This map describes the current architecture; detailed GRIP requirements remain to be written.
-
-| Area | RagGrip/client-side role | Owning requirements |
+| Operation | RagGrip responsibility | Existing requirements |
 | --- | --- | --- |
-| File ingestion | Coordinate local file reads/jobs, submit file data and per-collection text chunk settings, and persist returned text chunks or image records/vectors/source metadata locally | PRD-008, PRD-013, PRD-023, EMB-003; detailed QUEUE/DAL/GRIP requirements pending |
-| Query embedding | Request a text-query vector from RagEmbed and enforce compatibility with the local text/image index | PRD-019, MCP-018, EMB-004, proposed EMB-008 |
-| Candidate retrieval | Search only this installation's local text/image index and apply its query/path/type filters | PRD-001, PRD-004, PRD-008, PRD-023, MCP-024 |
-| Reranking | Submit text candidates for reranking and map returned IDs/scores to local sources; define image-only candidate ranking and mixed-result score merging without requiring captions | EMB-005, MCP-025; EMB-Q002/EMB-Q004 and detailed GRIP policy pending |
-| Compatibility/transitions | Detect remote embedding/encoder/image-preprocessing/text-chunking changes, coordinate reindexing, and reject searches during full reindexing | PRD-019, MCP-018; proposed EMB-008 |
-| Readiness/failure | Surface remote-service and local processing/index states; retain last-good local content under the caller recovery policy | PRD-013, PRD-016, MCP-021; proposed MCP-035 |
+| Index files | Submit local file data and text chunk settings to RagEmbed; store returned records, vectors, and source locations locally | PRD-013, PRD-023, EMB-003 |
+| Embed queries | Obtain a query vector compatible with the local index | PRD-019, EMB-004 |
+| Retrieve candidates | Search the local index with the requested path/type filters and result limit | PRD-001, PRD-004, MCP-024 |
+| Rank results | Map reranked candidate IDs to local records and preserve image/video/document matches | EMB-005, MCP-025 |
+| Reindex | Detect embedding/chunk-setting changes and reject search during full reindexing | PRD-019, MCP-018 |
+| Report state | Expose readiness and failures; preserve last-good content after temporary failures | PRD-013, PRD-016, MCP-035 |
 
-## Dependencies and remaining work
+RagEmbed submits text, images, video, PDFs, and supported documents directly to its multimodal model. RagData owns request preparation, text chunking, and source mapping.
 
-[Product](01-product-requirements.md), [RagGripMcp](02-rag-grip-mcp-requirements.md), and [RagEmbed](07-rag-embed-requirements.md) requirements define the current topology and service boundary. Detailed GRIP requirements, IDs, acceptance criteria, parent/child mappings, and shared QUEUE/DAL/DATA contracts remain to be written before G-REQ.
+Detailed GRIP requirements and the shared DAL/QUEUE/DATA contracts remain to be written. This boundary map does not finalize them.

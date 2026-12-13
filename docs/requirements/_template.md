@@ -1,63 +1,32 @@
-# <Component> requirements
+# <Component> functional requirements
 
-| Field | Value |
-| --- | --- |
-| Document status | Draft |
-| Owner | Product owner |
-| Target release | <release/platform> |
-| Last updated | <project-local date> |
-| Protocol | [Requirements and planning conventions](README.md) |
+**Status:** Draft\
+**Release:** v1\
+**Updated:** <date>\
+**Product parent:** [Product requirements](01-product-requirements.md)
 
-## Purpose and responsibility
+## Responsibility
 
-Describe the component, callers/users, and ownership boundaries.
-
-## Scope
-
-### In scope
-
-List owned capabilities.
-
-### Out of scope
-
-List exclusions and responsibilities owned elsewhere.
-
-## User or caller flows
-
-Describe observable flows with requirement references; do not hide extra obligations in narrative.
+State what the component does and which related behavior belongs to another component.
 
 ## Requirements
 
-### <Functional area>
-
 <a id="area-001"></a>
-#### AREA-001 — <Concise title>
+### AREA-001 — <Behavior>
 
-**Kind:** Functional  
-**Release:** v1  
-**Decision:** Proposed  
-**Parents:** <parent links, or None>
+**Decision:** Draft\
+**Parents:** <product requirement IDs>
 
-The <actor/component> must <observable obligation>.
+The <component> must <observable obligation>.
 
-**Acceptance criteria**
+- **AREA-001-AC01:** <Input/trigger and expected result.>
+- **AREA-001-AC02:** <Relevant failure or state-change result.>
 
-- **AREA-001-AC01:** <Relevant condition and observable expected outcome.>
-- **AREA-001-AC02:** <Relevant failure/boundary outcome, when applicable.>
+## Open behavior decisions
 
-**Dependencies / open decisions:** <question IDs or component dependencies>
+| ID | Decision | Affected requirements |
+| --- | --- | --- |
+| AREA-Q001 | <Specific unresolved behavior choice> | AREA-001 |
 
-## Open decisions
-
-| ID | Decision needed | Affected requirements | Owner | Blocks finalization? | Resolution |
-| --- | --- | --- | --- | --- | --- |
-| AREA-Q001 | <Specific choice> | AREA-001 | Product owner | Yes / No | Pending |
-
-## Dependencies and ownership
-
-Link related documents and assign shared outcomes without duplicating requirements.
-
-## Document readiness
-
-Record remaining review work and blockers against G-REQ. Keep this draft focused on current requirements and unresolved decisions; delivery tracking begins after requirements are finalized.
+Omit this section when no behavior questions remain. Technical implementation choices belong in plans.
 
